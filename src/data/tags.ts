@@ -1,5 +1,5 @@
 export const TAGS = [
-  { id: 'ADP', label: 'AP' },
+  { id: 'ADP', label: 'Advanced Placement' },
   { id: 'ENG', label: 'English' },
   { id: 'FOR', label: 'Foreign Language' },
   { id: 'MAT', label: 'Math' },
