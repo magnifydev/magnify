@@ -1,45 +1,33 @@
-import { ScheduleSettings } from './components/ScheduleSettings';
-import { bellSchedule, calendar2027 } from './fixtures/schoolSchedule';
-import {
-  parseBellSchedulePdf,
-  parseCalendarPdf,
-} from './services/schedulePdfParser';
+import { CalendarSettings } from './components/CalendarSettings';
+import { calendar2027 } from './fixtures/schoolCalendars';
+import { parseCalendarPdf } from './services/calendarPdfParser';
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-jest.mock('./services/schedulePdfParser');
+jest.mock('./services/calendarPdfParser');
 
-const pdf = new File(['%PDF'], 'calendar.pdf', { type: 'application/pdf' });
-
-const importPdf = async (name: RegExp) => {
+const importPdf = () => {
   const onSave = jest.fn().mockResolvedValue(undefined);
   const onNotify = jest.fn();
   render(
-    <ScheduleSettings
-      calendars={[]}
-      bellSchedule={null}
-      onSave={onSave}
-      onNotify={onNotify}
-    />
+    <CalendarSettings calendars={[]} onSave={onSave} onNotify={onNotify} />
   );
-  fireEvent.change(screen.getByLabelText(name), { target: { files: [pdf] } });
+  const pdf = new File(['%PDF'], 'calendar.pdf', { type: 'application/pdf' });
+  fireEvent.change(screen.getByLabelText('Import school calendar PDF'), {
+    target: { files: [pdf] },
+  });
   return { onSave, onNotify };
 };
 
-describe('ScheduleSettings', () => {
+describe('CalendarSettings', () => {
   test('saves a calendar whose day count matches the PDF', async () => {
     jest.mocked(parseCalendarPdf).mockResolvedValue(calendar2027);
-    const { onSave } = await importPdf(/import school calendars/i);
+    const { onSave } = importPdf();
     expect(
       await screen.findByText(/174 student days, the same/)
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('Save'));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({
-        kind: 'calendar',
-        value: calendar2027,
-      })
-    );
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(calendar2027));
   });
 
   test('warns when a day off is missing, and lets an admin fix it', async () => {
@@ -47,7 +35,7 @@ describe('ScheduleSettings', () => {
     jest
       .mocked(parseCalendarPdf)
       .mockResolvedValue({ ...calendar2027, noSchool });
-    await importPdf(/import school calendars/i);
+    importPdf();
     expect(await screen.findByText(/The PDF says 174/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Days off'), {
       target: { value: [...noSchool, '2027-11-24'].join('\n') },
@@ -55,21 +43,19 @@ describe('ScheduleSettings', () => {
     expect(screen.getByText(/174 student days, the same/)).toBeInTheDocument();
   });
 
-  test('blocks saving a bell schedule with a missing time', async () => {
-    jest.mocked(parseBellSchedulePdf).mockResolvedValue({
-      ...bellSchedule,
-      times: bellSchedule.times.map((t) =>
-        t.period === 4 ? { ...t, end: '' } : t
-      ),
+  test('blocks saving dates that cannot be right', async () => {
+    jest.mocked(parseCalendarPdf).mockResolvedValue({
+      ...calendar2027,
+      quarterEnds: ['2028-01-07', '2027-10-21', '2028-03-23', '2028-05-25'],
     });
-    await importPdf(/import bell schedule/i);
+    importPdf();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByText('Save')).toBeDisabled();
   });
 
   test('reports a PDF that cannot be read', async () => {
     jest.mocked(parseCalendarPdf).mockRejectedValue(new Error('Bad PDF'));
-    const { onNotify } = await importPdf(/import school calendars/i);
+    const { onNotify } = importPdf();
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Bad PDF', true));
   });
 });

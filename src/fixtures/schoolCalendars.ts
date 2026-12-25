@@ -1,11 +1,10 @@
-import { BellSchedule, SchoolCalendar } from '../types';
+import { SchoolCalendar } from '../types';
 
 /**
- * Test data only. The app reads schedules from Firebase. These match the
+ * Test data only. The app reads calendars from Firebase. These match the
  * district PDFs, so tests catch date mistakes against real calendars:
  * - https://www.linnmar.k12.ia.us/wp-content/uploads/2023/12/2026-27-School-Calendar-Updated-Approved-Jan-2026_01.pdf
  * - https://www.linnmar.k12.ia.us/wp-content/uploads/2026/01/2027-28-Final-Approved-1-12-26.pdf
- * - https://www.linnmar.k12.ia.us/wp-content/uploads/2025/09/LMHS-Daily-Class-Schedule-2025-26.pdf
  */
 export const calendar2026: SchoolCalendar = {
   schoolYear: '2026-2027',
@@ -93,21 +92,4 @@ export const calendar2027: SchoolCalendar = {
     '2028-05-25',
   ],
   studentDays: 174,
-};
-
-export const bellSchedule: BellSchedule = {
-  schoolYear: '2025-2026',
-  times: [
-    { period: 0, start: '07:50', end: '08:30' },
-    { period: 9, start: '08:15', end: '08:45' },
-    { period: 1, start: '09:00', end: '09:45' },
-    { period: 2, start: '09:50', end: '10:30' },
-    { period: 3, start: '10:35', end: '11:15' },
-    { period: 4, start: '11:20', end: '12:00' },
-    { period: 5, start: '12:05', end: '12:45' },
-    { period: 6, start: '13:15', end: '13:55' },
-    { period: 7, start: '14:00', end: '14:40' },
-    { period: 8, start: '14:45', end: '15:25' },
-    { period: 10, start: '15:30', end: '16:00' },
-  ],
 };

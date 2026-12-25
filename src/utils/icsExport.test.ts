@@ -1,8 +1,4 @@
-import {
-  bellSchedule,
-  calendar2026,
-  calendar2027,
-} from '../fixtures/schoolSchedule';
+import { calendar2026, calendar2027 } from '../fixtures/schoolCalendars';
 import { FourYearPlan, PlannedCourse } from '../types';
 import { buildPlanIcs } from './icsExport';
 
@@ -37,7 +33,6 @@ describe('buildPlanIcs', () => {
         planOf(course({ startQuarter: 2, spanQuarters: 1, spanPeriods: 2 })),
         9,
         calendar2026,
-        bellSchedule,
         NOW
       )
     );
@@ -48,9 +43,7 @@ describe('buildPlanIcs', () => {
   });
 
   it('skips days off and early dismissals, and notes early dismissals', () => {
-    const ics = unfold(
-      buildPlanIcs(planOf(course()), 9, calendar2026, bellSchedule, NOW)
-    );
+    const ics = unfold(buildPlanIcs(planOf(course()), 9, calendar2026, NOW));
     const exdates = ics.match(/EXDATE[^\r]*/)?.[0] ?? '';
     expect(exdates).toContain('20260907T090000');
     expect(exdates).toContain('20261224T090000');
@@ -64,7 +57,6 @@ describe('buildPlanIcs', () => {
         planOf(course({ startPeriod: 9, spanPeriods: 2 })),
         9,
         calendar2027,
-        bellSchedule,
         NOW
       )
     );
@@ -77,7 +69,6 @@ describe('buildPlanIcs', () => {
       planOf(course(), course({ id: 'b', grade: 10, coursename: 'Biology' })),
       10,
       calendar2026,
-      bellSchedule,
       NOW
     );
     expect(ics).toContain('SUMMARY:Biology');
@@ -94,7 +85,6 @@ describe('buildPlanIcs', () => {
       ),
       9,
       calendar2026,
-      bellSchedule,
       NOW
     );
     for (const line of ics.split('\r\n')) {

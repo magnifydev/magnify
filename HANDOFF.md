@@ -40,17 +40,17 @@ Sign in with an authorized Google account (`level: 5` in `/adminEmails`) and sel
   - **Filter Bar Label**: Displayed in the top filter bar and Planner department dropdown.
   - **Course Card Tag Name**: Canonical value stored in each course's `tags` array.
 
-- **Planner calendar export**: Import the district's school calendar PDF each year and the high school's daily class schedule PDF when bell times change.
+- **Planner calendar export**: Import the district's school calendar PDF each year.
   1. Click **Import PDF**. Gemini reads the file through Firebase AI Logic.
-  2. Compare the dates or times with the PDF and fix any mistakes. For calendars, Magnify counts the student days and warns you if the count differs from the total printed on the PDF.
-  3. Click **Save**. Calendars are stored under `/config/schoolCalendars/<schoolYear>` and bell times under `/config/bellSchedule`. Importing the same school year again replaces it.
+  2. Compare the dates with the PDF and fix any mistakes. Magnify counts the student days and warns you if the count differs from the total printed on the PDF.
+  3. Click **Save**. Calendars are stored under `/config/schoolCalendars/<schoolYear>`. Importing the same school year again replaces it.
 
 ## 4-Year Planner (`Planner`)
 
 - Signed-out users save plans in `localStorage`.
 - Signed-in users sync plans to `/plans/$uid` in Firebase Realtime Database using a single `get()` on sign-in and a debounced `set()` (`1.2s`) after edits.
 - Supports `Early`, `Flex AM`, `B1–B4` (`P1–P8`), and `Flex PM` rows across `Q1–Q4` (`S1` and `S2`), `.xlsx` export with merged cells and department fills, `.ics` calendar export, and Print / PDF export.
-- The `.ics` export needs a school calendar and a bell schedule. Import them in **Manage → Settings** (see above). Until both are saved, students see a message that the export is not ready.
+- The `.ics` export needs a school calendar. Import one in **Manage → Settings** (see above). Until then, students see a message that the export is not ready. Bell times are in `PLANNER_ROWS` in `src/types/planType.ts`, next to the grid's periods.
 
 ## Firebase Console Setup
 

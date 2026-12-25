@@ -1,7 +1,6 @@
 import { TagDefinition, TAGS } from '../data';
 import { PlanSyncStatus } from '../hooks';
 import {
-  BellSchedule,
   CourseType,
   FourYearPlan,
   getRowIndex,
@@ -53,7 +52,6 @@ interface PlannerViewProps {
   ownerName?: string;
   schoolYear?: string;
   schoolCalendars: SchoolCalendar[];
-  bellSchedule: BellSchedule | null;
   onAddCourse: (
     courseKey: string,
     course: CourseType,
@@ -154,7 +152,6 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   ownerName,
   schoolYear,
   schoolCalendars,
-  bellSchedule,
   onAddCourse,
   onMoveCourse,
   onSplitCourse,
@@ -329,29 +326,28 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       onNotify('Add some courses first before exporting.', true);
       return;
     }
-    if (!bellSchedule || schoolCalendars.length === 0) {
+    if (schoolCalendars.length === 0) {
       onNotify('Calendar export is not ready yet.', true);
       return;
     }
     setIsCalendarExportOpen(true);
-  }, [bellSchedule, onNotify, plan.items.length, schoolCalendars.length]);
+  }, [onNotify, plan.items.length, schoolCalendars.length]);
 
   const handleExportIcs = useCallback(
     (grade: GradeYear, calendar: SchoolCalendar) => {
-      if (!bellSchedule) return;
       const fileName = buildFileName(
         ownerName,
         `grade-${grade}-${calendar.schoolYear}.ics`
       );
       downloadFile(
         fileName,
-        buildPlanIcs(plan, grade, calendar, bellSchedule),
+        buildPlanIcs(plan, grade, calendar),
         'text/calendar;charset=utf-8'
       );
       setIsCalendarExportOpen(false);
       onNotify(`Exported ${fileName}`);
     },
-    [bellSchedule, onNotify, ownerName, plan]
+    [onNotify, ownerName, plan]
   );
 
   const handlePrint = useCallback(() => {
@@ -961,11 +957,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         </section>
       </div>
 
-      {isCalendarExportOpen && bellSchedule && (
+      {isCalendarExportOpen && (
         <CalendarExportDialog
           items={plan.items}
           calendars={schoolCalendars}
-          bellScheduleYear={bellSchedule.schoolYear}
           defaultGrade={activeTab === 'all' ? pickerGrade : activeTab}
           defaultSchoolYear={schoolYear}
           onCancel={() => setIsCalendarExportOpen(false)}
