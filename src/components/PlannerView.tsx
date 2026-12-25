@@ -27,15 +27,13 @@ import {
 import { buildPlanXlsx, formatPlanOwnerTitle } from '../utils/xlsxExport';
 import { CalendarExportDialog } from './CalendarExportDialog';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ExportMenu } from './ExportMenu';
 import {
   AlertTriangleIcon,
-  CalendarIcon,
   CloseIcon,
   CloudCheckIcon,
   CloudOffIcon,
-  DownloadIcon,
   PlusIcon,
-  PrinterIcon,
   RefreshCwIcon,
   SearchIcon,
   TrashIcon,
@@ -713,32 +711,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             <span className="planner-total-pill">
               {totalCredits} total {totalCredits === 1 ? 'credit' : 'credits'}
             </span>
-            <button
-              type="button"
-              className="btn-ghost-sm planner-export-btn"
-              onClick={handleExportXlsx}
-              title="Download Excel workbook (also opens in Google Sheets)"
-            >
-              <DownloadIcon />
-              <span>Export (.xlsx)</span>
-            </button>
-            <button
-              type="button"
-              className="btn-ghost-sm planner-export-btn"
-              onClick={handleOpenCalendarExport}
-              title="Download a class schedule for Google, Apple, or Outlook Calendar"
-            >
-              <CalendarIcon />
-              <span>Calendar (.ics)</span>
-            </button>
-            <button
-              type="button"
-              className="btn-ghost-sm planner-export-btn"
-              onClick={handlePrint}
-            >
-              <PrinterIcon />
-              <span>Print / PDF</span>
-            </button>
+            <ExportMenu
+              onExportXlsx={handleExportXlsx}
+              onExportCalendar={handleOpenCalendarExport}
+              onPrint={handlePrint}
+            />
           </div>
         </div>
 

@@ -3301,6 +3301,14 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .planner-toolbar-right {
+    justify-content: space-between;
+    width: 100%;
+  }
 }
 
 .planner-total-pill {
@@ -3331,6 +3339,52 @@ fieldset {
 .planner-export-btn svg {
   height: 14px;
   width: 14px;
+}
+
+.planner-export {
+  position: relative;
+}
+
+.planner-export-menu {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+}
+
+.planner-export-option {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  font-size: 0.88rem;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.planner-export-option:hover,
+.planner-export-option:focus-visible {
+  background: var(--red-soft);
+  color: var(--red-dark);
+}
+
+.planner-export-option svg {
+  flex-shrink: 0;
+  height: 16px;
+  width: 16px;
 }
 
 .planner-status-bar {
