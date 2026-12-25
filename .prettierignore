@@ -1,0 +1,3 @@
+build/
+node_modules/
+public/pdf.worker.min.js
