@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "courses": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5"
+    },
+    "config": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5"
+    },
+    "backups": {
+      ".read": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",
+      ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5"
+    },
+    "adminEmails": {
+      ".read": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",
+      ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",
+      "$emailKey": {
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') === $emailKey"
+      }
+    },
+    "plans": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}

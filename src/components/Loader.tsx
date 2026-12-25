@@ -1,22 +1,15 @@
-import '../App.css';
-import { CSSProperties, FC } from 'react';
+import { FC } from 'react';
 import { BarLoader } from 'react-spinners';
 
-const override: CSSProperties = {
-  position: 'absolute',
-  top: '50%',
-  left: '50%',
-  transform: 'translate(-50%, -50%)',
-};
+interface LoaderProps {
+  label?: string;
+}
 
-export const Loader: FC = (): JSX.Element => {
+export const Loader: FC<LoaderProps> = ({ label = 'Loading…' }) => {
   return (
-    <div className="loader">
-      <BarLoader
-        color={'#fff'}
-        cssOverride={override}
-        aria-label="Loading Bar"
-      />
+    <div className="catalog-loader" role="status" aria-live="polite">
+      <BarLoader color="#cb2036" width={140} aria-label={label} />
+      <span className="catalog-loader-text">{label}</span>
     </div>
   );
 };

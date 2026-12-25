@@ -128,3 +128,7 @@ yarn-error.log*
 
 # Firebase
 .firebase/
+
+# Agents
+.agents/
+skills-lock.json
