@@ -1071,11 +1071,7 @@ fieldset {
 
 .course-card-title {
   color: var(--ink);
-<<<<<<< HEAD
   font-size: 1.5rem;
-=======
-  font-size: 1.28rem;
->>>>>>> ad665730b0a4f4a6f3f37af3810aafde55b17e77
   font-weight: 700;
   line-height: 1.22;
   overflow-wrap: break-word;
