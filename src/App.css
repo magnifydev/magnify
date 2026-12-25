@@ -13,9 +13,15 @@
   --surface-muted: #f6f7f9;
   --line: #ececec;
   --line-strong: #d6d6d6;
+<<<<<<< HEAD
+  --ink: #000000;
+  --ink-secondary: #000000;
+  --ink-tertiary: #000000;
+=======
   --ink: #252525;
   --ink-secondary: #252525;
   --ink-tertiary: #252525;
+>>>>>>> ad665730b0a4f4a6f3f37af3810aafde55b17e77
 
   /* Shadows */
   --shadow-card: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px,
@@ -1071,7 +1077,11 @@ fieldset {
 
 .course-card-title {
   color: var(--ink);
+<<<<<<< HEAD
+  font-size: 1.5rem;
+=======
   font-size: 1.28rem;
+>>>>>>> ad665730b0a4f4a6f3f37af3810aafde55b17e77
   font-weight: 700;
   line-height: 1.22;
   overflow-wrap: break-word;
