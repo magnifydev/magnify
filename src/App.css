@@ -1339,6 +1339,8 @@ fieldset {
   justify-content: center;
   line-height: 1;
   padding: 7px 12px;
+  transition: background-color var(--t-fast), border-color var(--t-fast),
+    color var(--t-fast), opacity var(--t-fast);
 }
 
 .btn-ghost-sm svg,
@@ -1354,10 +1356,27 @@ fieldset {
   color: var(--ink);
 }
 
+.btn-ghost-sm:hover:not(:disabled) {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red-dark);
+}
+
 .btn-danger-sm {
   background: var(--red);
   border: 1px solid var(--red);
   color: var(--surface);
+}
+
+.btn-danger-sm:hover:not(:disabled) {
+  background: var(--red-hover);
+  border-color: var(--red-hover);
+}
+
+.btn-ghost-sm:disabled,
+.btn-danger-sm:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
 }
 
 .icon-btn {
@@ -2728,6 +2747,11 @@ fieldset {
   font-weight: 500;
   gap: 5px;
   padding: 7px 14px;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.diff-tab:hover:not(.is-active) {
+  background: rgba(203, 32, 54, 0.16);
 }
 
 .diff-tab-check {
@@ -2739,6 +2763,10 @@ fieldset {
 .diff-tab.is-active {
   background: var(--red);
   color: var(--surface);
+}
+
+.diff-tab.is-active:hover {
+  background: var(--red-hover);
 }
 
 .diff-bulk-actions {
@@ -3209,11 +3237,20 @@ fieldset {
   font-size: 0.72rem;
   font-weight: 700;
   padding: 3px 8px;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.planner-mini-pill:hover:not(.is-active) {
+  background: rgba(203, 32, 54, 0.16);
 }
 
 .planner-mini-pill.is-active {
   background: var(--red);
   color: var(--surface);
+}
+
+.planner-mini-pill.is-active:hover {
+  background: var(--red-hover);
 }
 
 .planner-picker-list {
@@ -3342,7 +3379,7 @@ fieldset {
   gap: 5px;
 }
 
-.planner-export-btn:hover {
+.planner-export-btn:hover:not(:disabled) {
   background: var(--red-soft);
   border-color: var(--red-border);
   color: var(--red-dark);

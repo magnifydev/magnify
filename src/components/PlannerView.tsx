@@ -1432,7 +1432,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             {onRedo && (
               <button
                 type="button"
-                className="btn-ghost-sm"
+                className="btn-ghost-sm planner-export-btn"
                 onClick={() => {
                   if (onRedo()) onNotify('Redid change');
                 }}
