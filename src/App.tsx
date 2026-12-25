@@ -442,6 +442,7 @@ const App: FC = () => {
                 pdfUrl={appConfig.programOfStudiesPDF}
                 tagCount={appConfig.tags.length}
                 onBrowseCourses={() => handleSelectView('courses')}
+                onOpenPlanner={() => handleSelectView('planner')}
                 onOpenContact={handleOpenContact}
               />
             )}
