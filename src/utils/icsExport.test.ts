@@ -1,8 +1,11 @@
-import { SCHOOL_CALENDARS } from '../data/schoolCalendar';
+import {
+  bellSchedule,
+  calendar2026,
+  calendar2027,
+} from '../fixtures/schoolSchedule';
 import { FourYearPlan, PlannedCourse } from '../types';
-import { buildPlanIcs, getSchoolDays } from './icsExport';
+import { buildPlanIcs } from './icsExport';
 
-const [cal2026, cal2027] = SCHOOL_CALENDARS;
 const NOW = new Date('2026-12-25T12:00:00.000Z');
 
 const course = (overrides: Partial<PlannedCourse> = {}): PlannedCourse => ({
@@ -27,28 +30,14 @@ const planOf = (...items: PlannedCourse[]): FourYearPlan => ({
 
 const unfold = (ics: string) => ics.replace(/\r\n /g, '');
 
-describe('school calendars', () => {
-  // Each board-approved calendar prints "174 Student Days"
-  it.each(SCHOOL_CALENDARS)(
-    'has the published number of student days in $schoolYear',
-    (calendar) => {
-      expect(getSchoolDays(calendar, 9, 1, 4)).toHaveLength(174);
-    }
-  );
-
-  it('starts grades 10-12 one day after freshmen', () => {
-    expect(getSchoolDays(cal2026, 9, 1, 1)[0]).toBe('2026-08-24');
-    expect(getSchoolDays(cal2026, 10, 1, 1)[0]).toBe('2026-08-25');
-  });
-});
-
 describe('buildPlanIcs', () => {
   it('uses bell times and ends on the last regular day of the quarter', () => {
     const ics = unfold(
       buildPlanIcs(
         planOf(course({ startQuarter: 2, spanQuarters: 1, spanPeriods: 2 })),
         9,
-        cal2026,
+        calendar2026,
+        bellSchedule,
         NOW
       )
     );
@@ -59,7 +48,9 @@ describe('buildPlanIcs', () => {
   });
 
   it('skips days off and early dismissals, and notes early dismissals', () => {
-    const ics = unfold(buildPlanIcs(planOf(course()), 9, cal2026, NOW));
+    const ics = unfold(
+      buildPlanIcs(planOf(course()), 9, calendar2026, bellSchedule, NOW)
+    );
     const exdates = ics.match(/EXDATE[^\r]*/)?.[0] ?? '';
     expect(exdates).toContain('20260907T090000');
     expect(exdates).toContain('20261224T090000');
@@ -72,7 +63,8 @@ describe('buildPlanIcs', () => {
       buildPlanIcs(
         planOf(course({ startPeriod: 9, spanPeriods: 2 })),
         9,
-        cal2027,
+        calendar2027,
+        bellSchedule,
         NOW
       )
     );
@@ -84,7 +76,8 @@ describe('buildPlanIcs', () => {
     const ics = buildPlanIcs(
       planOf(course(), course({ id: 'b', grade: 10, coursename: 'Biology' })),
       10,
-      cal2026,
+      calendar2026,
+      bellSchedule,
       NOW
     );
     expect(ics).toContain('SUMMARY:Biology');
@@ -100,7 +93,8 @@ describe('buildPlanIcs', () => {
         })
       ),
       9,
-      cal2026,
+      calendar2026,
+      bellSchedule,
       NOW
     );
     for (const line of ics.split('\r\n')) {

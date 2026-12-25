@@ -1,3 +1,4 @@
+export type { BellSchedule, BellTime, SchoolCalendar } from './scheduleType';
 export type { CourseEntry, CourseType } from './courseType';
 export type { CourseDataType } from './courseDataType';
 export type {

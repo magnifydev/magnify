@@ -1,10 +1,18 @@
-import { BELL_SCHEDULE_YEAR, SCHOOL_CALENDARS, SchoolCalendar } from '../data';
-import { GRADE_LABELS, GRADE_YEARS, GradeYear, PlannedCourse } from '../types';
+import {
+  GRADE_LABELS,
+  GRADE_YEARS,
+  GradeYear,
+  PlannedCourse,
+  SchoolCalendar,
+} from '../types';
 import { CloseIcon } from './Icons';
 import { FC, FormEvent, memo, useEffect, useRef, useState } from 'react';
 
 interface CalendarExportDialogProps {
   items: PlannedCourse[];
+  /** At least one. */
+  calendars: SchoolCalendar[];
+  bellScheduleYear: string;
   defaultGrade: GradeYear;
   defaultSchoolYear?: string;
   onExport: (grade: GradeYear, calendar: SchoolCalendar) => void;
@@ -13,6 +21,8 @@ interface CalendarExportDialogProps {
 
 const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
   items,
+  calendars,
+  bellScheduleYear,
   defaultGrade,
   defaultSchoolYear,
   onExport,
@@ -27,8 +37,8 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
   );
   const [calendar, setCalendar] = useState<SchoolCalendar>(
     () =>
-      SCHOOL_CALENDARS.find((c) => c.schoolYear === defaultSchoolYear) ??
-      SCHOOL_CALENDARS[SCHOOL_CALENDARS.length - 1]
+      calendars.find((c) => c.schoolYear === defaultSchoolYear) ??
+      calendars[calendars.length - 1]
   );
 
   useEffect(() => {
@@ -97,13 +107,13 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
               className="field-input"
               value={calendar.schoolYear}
               onChange={(e) => {
-                const next = SCHOOL_CALENDARS.find(
+                const next = calendars.find(
                   (c) => c.schoolYear === e.target.value
                 );
                 if (next) setCalendar(next);
               }}
             >
-              {SCHOOL_CALENDARS.map((c) => (
+              {calendars.map((c) => (
                 <option key={c.schoolYear} value={c.schoolYear}>
                   {c.schoolYear}
                 </option>
@@ -112,7 +122,7 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
           </label>
 
           <p className="field-hint">
-            Skips days off. Class times come from the {BELL_SCHEDULE_YEAR} bell
+            Skips days off. Class times come from the {bellScheduleYear} bell
             schedule and may change.
           </p>
 
