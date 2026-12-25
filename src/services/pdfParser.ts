@@ -456,7 +456,7 @@ const extractPagesWithPdfJs = async (
   const pdfjs = await import('pdfjs-dist');
   const publicUrl = process.env.PUBLIC_URL || '';
   if (pdfjs.GlobalWorkerOptions) {
-    pdfjs.GlobalWorkerOptions.workerSrc = `${publicUrl}/pdf.worker.min.js`;
+    pdfjs.GlobalWorkerOptions.workerSrc = `${publicUrl}/pdf.worker.min.mjs`;
   }
 
   // Clone buffer because pdf.js transfers/detaches the underlying ArrayBuffer to its worker
