@@ -13,7 +13,7 @@
     "@types/react-router-dom": "^5.3.3",
     "firebase": "^13.5.1",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^3.11.174",
+    "pdfjs-dist": "^4.2.67",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^7.18.8",
