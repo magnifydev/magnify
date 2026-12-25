@@ -240,27 +240,32 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   const [settingsPdfUrl, setSettingsPdfUrl] = useState(
     appConfig.programOfStudiesPDF
   );
-  const [settingsTags, setSettingsTags] = useState<TagDefinition[]>(
-    appConfig.tags
-  );
   const [editingTagKey, setEditingTagKey] = useState<string | null>(null);
   const [confirmRemoveTag, setConfirmRemoveTag] =
     useState<TagDefinition | null>(null);
+  const [confirmResetTags, setConfirmResetTags] = useState(false);
   const [newTagId, setNewTagId] = useState('');
   const [newTagLabel, setNewTagLabel] = useState('');
   const [newTagValue, setNewTagValue] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
+  const [savingTags, setSavingTags] = useState(false);
 
-  const tagsDirty = useMemo(
-    () => JSON.stringify(settingsTags) !== JSON.stringify(appConfig.tags),
-    [appConfig.tags, settingsTags]
+  const generalDirty = useMemo(
+    () =>
+      settingsYear.trim() !== appConfig.schoolYear ||
+      settingsPdfUrl.trim() !== appConfig.programOfStudiesPDF,
+    [
+      appConfig.programOfStudiesPDF,
+      appConfig.schoolYear,
+      settingsPdfUrl,
+      settingsYear,
+    ]
   );
 
   useEffect(() => {
     setSettingsYear(appConfig.schoolYear);
     setSettingsPdfUrl(appConfig.programOfStudiesPDF);
-    setSettingsTags(appConfig.tags);
-  }, [appConfig.programOfStudiesPDF, appConfig.schoolYear, appConfig.tags]);
+  }, [appConfig.programOfStudiesPDF, appConfig.schoolYear]);
 
   useEffect(() => {
     const dialog = tagDialogRef.current;
@@ -274,6 +279,23 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       dialog.close();
     }
   }, [editingTagKey]);
+
+  const persistTags = useCallback(
+    async (nextTags: TagDefinition[], successMessage: string) => {
+      setSavingTags(true);
+      try {
+        await onUpdateAppConfig({ tags: nextTags }, userEmail || 'Admin');
+        onNotify(successMessage);
+        return true;
+      } catch {
+        onNotify('Failed to save tags.', true);
+        return false;
+      } finally {
+        setSavingTags(false);
+      }
+    },
+    [onNotify, onUpdateAppConfig, userEmail]
+  );
 
   const openAddTagModal = useCallback(() => {
     setNewTagId('');
@@ -289,7 +311,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     setEditingTagKey(tag.id);
   }, []);
 
-  const handleSaveTagModal = useCallback(() => {
+  const handleSaveTagModal = useCallback(async () => {
     const id = newTagId
       .trim()
       .toUpperCase()
@@ -302,43 +324,58 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     }
     const isNew = editingTagKey === '__new__';
     if (
-      settingsTags.some((t) => t.id === id && (isNew || t.id !== editingTagKey))
+      appConfig.tags.some(
+        (t) => t.id === id && (isNew || t.id !== editingTagKey)
+      )
     ) {
       onNotify(`Tag code "${id}" already exists.`, true);
       return;
     }
-    if (isNew) {
-      setSettingsTags((prev) => [...prev, { id, label, value }]);
-    } else {
-      setSettingsTags((prev) =>
-        prev.map((t) => (t.id === editingTagKey ? { id, label, value } : t))
-      );
-    }
-    setEditingTagKey(null);
+    const nextTags = isNew
+      ? [...appConfig.tags, { id, label, value }]
+      : appConfig.tags.map((t) =>
+          t.id === editingTagKey ? { id, label, value } : t
+        );
+    const ok = await persistTags(
+      nextTags,
+      isNew ? `Added tag "${label}"` : `Updated tag "${label}"`
+    );
+    if (ok) setEditingTagKey(null);
   }, [
+    appConfig.tags,
     editingTagKey,
     newTagId,
     newTagLabel,
     newTagValue,
     onNotify,
-    settingsTags,
+    persistTags,
   ]);
 
-  const handleRemoveTag = useCallback((id: string) => {
-    setSettingsTags((prev) => prev.filter((t) => t.id !== id));
-    setConfirmRemoveTag(null);
-  }, []);
+  const handleRemoveTag = useCallback(
+    async (tag: TagDefinition) => {
+      const nextTags = appConfig.tags.filter((t) => t.id !== tag.id);
+      const ok = await persistTags(nextTags, `Removed tag "${tag.label}"`);
+      if (ok) setConfirmRemoveTag(null);
+    },
+    [appConfig.tags, persistTags]
+  );
 
-  const handleMoveTag = useCallback((index: number, delta: -1 | 1) => {
-    setSettingsTags((prev) => {
+  const handleMoveTag = useCallback(
+    async (index: number, delta: -1 | 1) => {
       const nextIdx = index + delta;
-      if (nextIdx < 0 || nextIdx >= prev.length) return prev;
-      const copy = [...prev];
-      const [moved] = copy.splice(index, 1);
-      copy.splice(nextIdx, 0, moved);
-      return copy;
-    });
-  }, []);
+      if (nextIdx < 0 || nextIdx >= appConfig.tags.length) return;
+      const nextTags = [...appConfig.tags];
+      const [moved] = nextTags.splice(index, 1);
+      nextTags.splice(nextIdx, 0, moved);
+      await persistTags(nextTags, 'Updated tag order');
+    },
+    [appConfig.tags, persistTags]
+  );
+
+  const handleResetTags = useCallback(async () => {
+    const ok = await persistTags([...TAGS], 'Reset tags to defaults');
+    if (ok) setConfirmResetTags(false);
+  }, [persistTags]);
 
   const refreshBackups = useCallback(async () => {
     setLoadingBackups(true);
@@ -674,7 +711,6 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
           {
             schoolYear: settingsYear.trim(),
             programOfStudiesPDF: settingsPdfUrl.trim(),
-            tags: settingsTags,
           },
           userEmail || 'Admin'
         );
@@ -685,14 +721,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         setSavingSettings(false);
       }
     },
-    [
-      onNotify,
-      onUpdateAppConfig,
-      settingsPdfUrl,
-      settingsTags,
-      settingsYear,
-      userEmail,
-    ]
+    [onNotify, onUpdateAppConfig, settingsPdfUrl, settingsYear, userEmail]
   );
 
   const progressPct = (() => {
@@ -1580,66 +1609,80 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         )}
 
         {activeTab === 'settings' && (
-          <form className="admin-stack" onSubmit={handleSaveSettings}>
-            <label className="field">
-              <span className="field-label">Displayed School Year</span>
-              <input
-                type="text"
-                className="field-input"
-                value={settingsYear}
-                onChange={(e) => setSettingsYear(e.target.value)}
-                placeholder={appConfig.schoolYear}
-                required
-              />
-            </label>
+          <div className="admin-stack">
+            <form className="admin-stack" onSubmit={handleSaveSettings}>
+              <label className="field">
+                <span className="field-label">Displayed School Year</span>
+                <input
+                  type="text"
+                  className="field-input"
+                  value={settingsYear}
+                  onChange={(e) => setSettingsYear(e.target.value)}
+                  placeholder={appConfig.schoolYear}
+                  required
+                />
+              </label>
 
-            <label className="field">
-              <span className="field-label">
-                Official Program of Studies PDF URL
-              </span>
-              <input
-                type="url"
-                className="field-input"
-                value={settingsPdfUrl}
-                onChange={(e) => setSettingsPdfUrl(e.target.value)}
-                placeholder="https://…"
-                required
-              />
-            </label>
+              <label className="field">
+                <span className="field-label">
+                  Official Program of Studies PDF URL
+                </span>
+                <input
+                  type="url"
+                  className="field-input"
+                  value={settingsPdfUrl}
+                  onChange={(e) => setSettingsPdfUrl(e.target.value)}
+                  placeholder="https://…"
+                  required
+                />
+              </label>
+
+              <div className="admin-row-head">
+                {appConfig.updatedAt ? (
+                  <p className="field-hint">
+                    Last updated {formatDateTime(appConfig.updatedAt)}
+                    {appConfig.updatedBy ? ` by ${appConfig.updatedBy}` : ''}
+                  </p>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="submit"
+                  className="btn btn--primary"
+                  disabled={savingSettings || !generalDirty}
+                >
+                  <CheckIcon />
+                  <span>{savingSettings ? 'Saving…' : 'Save'}</span>
+                </button>
+              </div>
+            </form>
 
             <div className="manage-tags-section">
               <div className="manage-tags-head">
                 <div>
                   <span className="field-label">
-                    Department &amp; Filter Tags ({settingsTags.length})
+                    Department &amp; Filter Tags ({appConfig.tags.length})
                   </span>
                   <p className="field-hint">
-                    Stored in Firebase under <code>/config/tags</code>. Changes
-                    apply after clicking Save Settings.
+                    Changes save automatically to Firebase under{' '}
+                    <code>/config/tags</code>.
                   </p>
                 </div>
                 <div className="manage-tags-actions">
-                  {tagsDirty && (
-                    <button
-                      type="button"
-                      className="btn-text"
-                      onClick={() => setSettingsTags(appConfig.tags)}
-                    >
-                      <RotateCcwIcon />
-                      <span>Undo changes</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     className="btn-text"
-                    onClick={() => setSettingsTags([...TAGS])}
+                    onClick={() => setConfirmResetTags(true)}
+                    disabled={savingTags}
                   >
+                    <RotateCcwIcon />
                     <span>Reset defaults</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn--secondary"
                     onClick={openAddTagModal}
+                    disabled={savingTags}
                   >
                     <PlusIcon />
                     <span>Add Tag</span>
@@ -1648,14 +1691,14 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
               </div>
 
               <ul className="manage-tag-list">
-                {settingsTags.map((tag, index) => (
+                {appConfig.tags.map((tag, index) => (
                   <li key={tag.id} className="manage-tag-item">
                     <div className="manage-tag-order">
                       <button
                         type="button"
                         className="icon-btn icon-btn--sm"
                         onClick={() => handleMoveTag(index, -1)}
-                        disabled={index === 0}
+                        disabled={savingTags || index === 0}
                         aria-label={`Move ${tag.label} up`}
                         title="Move up"
                       >
@@ -1665,7 +1708,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         type="button"
                         className="icon-btn icon-btn--sm"
                         onClick={() => handleMoveTag(index, 1)}
-                        disabled={index === settingsTags.length - 1}
+                        disabled={
+                          savingTags || index === appConfig.tags.length - 1
+                        }
                         aria-label={`Move ${tag.label} down`}
                         title="Move down"
                       >
@@ -1688,6 +1733,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         type="button"
                         className="icon-btn"
                         onClick={() => openEditTagModal(tag)}
+                        disabled={savingTags}
                         aria-label={`Edit ${tag.label}`}
                         title="Edit tag"
                       >
@@ -1697,6 +1743,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         type="button"
                         className="icon-btn"
                         onClick={() => setConfirmRemoveTag(tag)}
+                        disabled={savingTags}
                         aria-label={`Remove ${tag.label}`}
                         title="Remove tag"
                       >
@@ -1707,25 +1754,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 ))}
               </ul>
             </div>
-
-            {appConfig.updatedAt && (
-              <p className="field-hint">
-                Last updated {formatDateTime(appConfig.updatedAt)}
-                {appConfig.updatedBy ? ` by ${appConfig.updatedBy}` : ''}
-              </p>
-            )}
-
-            <div>
-              <button
-                type="submit"
-                className="btn btn--primary"
-                disabled={savingSettings}
-              >
-                <CheckIcon />
-                <span>{savingSettings ? 'Saving…' : 'Save Settings'}</span>
-              </button>
-            </div>
-          </form>
+          </div>
         )}
       </div>
 
@@ -1859,12 +1888,23 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         title="Remove Tag?"
         message={`Remove "${confirmRemoveTag?.label ?? ''}" (${
           confirmRemoveTag?.id ?? ''
-        }) from the tag bar? You can still undo before saving.`}
+        }) from the tag bar immediately?`}
         confirmLabel="Remove"
+        isBusy={savingTags}
         onCancel={() => setConfirmRemoveTag(null)}
         onConfirm={() => {
-          if (confirmRemoveTag) handleRemoveTag(confirmRemoveTag.id);
+          if (confirmRemoveTag) handleRemoveTag(confirmRemoveTag);
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmResetTags}
+        title="Reset Tags to Defaults?"
+        message="This will replace your current tags in Firebase with the default department tags."
+        confirmLabel="Reset"
+        isBusy={savingTags}
+        onCancel={() => setConfirmResetTags(false)}
+        onConfirm={handleResetTags}
       />
 
       <dialog
