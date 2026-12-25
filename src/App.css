@@ -3381,7 +3381,8 @@ fieldset {
   padding: 6px 10px;
 }
 
-.planner-inspector-grid select.field-input {
+.planner-inspector-grid select.field-input,
+.calendar-export-form select.field-input {
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--surface);

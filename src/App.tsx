@@ -409,6 +409,7 @@ const App: FC = () => {
                 syncStatus={syncStatus}
                 isSignedIn={Boolean(user)}
                 ownerName={user?.displayName || undefined}
+                schoolYear={appConfig.schoolYear}
                 onAddCourse={addCourseToPlan}
                 onMoveCourse={moveCourseInPlan}
                 onSplitCourse={splitCourseInPlan}
