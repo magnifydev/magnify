@@ -144,6 +144,12 @@ describe('getGradProgress', () => {
     expect(rule('fitness-10').met).toBe(false);
   });
 
+  it('counts the combined Aqua Fit course for fitness and CPR', () => {
+    const { rule } = check(planOf([course('HPE320', 2.5, 11)]));
+    expect(rule('fitness-11').met).toBe(true);
+    expect(rule('other-cpr').met).toBe(true);
+  });
+
   it('keeps the 250-credit total when Personal Finance is waived', () => {
     const { progress, group } = check(planOf([], ['finance-course']));
     expect(group('finance').met).toBe(true);

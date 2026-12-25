@@ -75,6 +75,7 @@ const RHETORIC_STRANDS = [
 const FITNESS_11_12 = [
   'HPE120',
   'HPE305',
+  'HPE320',
   'HPE321',
   'HPE322',
   'HPE323',
