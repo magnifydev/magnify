@@ -2,8 +2,26 @@
 
 > A Single Platform for All the Courses
 
-Magnify is a modern application designed with an intuitive interface to access the Linn-Mar Program of Studies online. It is also a submission and winner of the 2023 US Congressional App Challenge in Iowa's 2nd District.
+Magnify is a web application for browsing and planning courses from the Linn-Mar High School Program of Studies. It was the winner of the 2023 US Congressional App Challenge in Iowa's 2nd District.
+
+## Features
+
+- **Course Catalog**: Instant fuzzy search, department/program tag filtering, course ID sorting, deep-linkable `#COURSEID` URLs, and bundled course previews.
+- **4-Year Planner**: Drag-and-drop schedule builder supporting `Early`, `Flex AM`, `B1–B4` (`P1–P8`), and `Flex PM` across `Q1–Q4` (`S1` and `S2`), `.xlsx` export with merged cells and department colors, Print / PDF export, and Firebase account sync.
+- **Embedded PDF Viewer**: View the board-approved Program of Studies PDF directly inside the app.
+- **Catalog Studio (`Manage`)**: Admin workspace for AI-assisted PDF catalog imports with diff review, individual course editing, department tag management, backup snapshots, and email-based admin access.
+
+## Local Development
+
+```bash
+npm install
+npm start
+```
+
+Copy `.env.example` to `.env.local` and set `REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY` if testing Firebase App Check locally. For administrative and Firebase setup details, see [HANDOFF.md](./HANDOFF.md).
+
+## Contributing
 
 If you would like to help improve this project, please feel free to create a pull request and review our [code of conduct](./CODE_OF_CONDUCT.md) as well as the [contributing](./CONTRIBUTING.md) guidelines.
 
-Developed by [Ascent817](https://github.com/Ascent817) and [GoogolGenius](https://github.com/GoogolGenius).
+Developed by [Varun Pradeep](https://github.com/Ascent817) and [Erich Nguyen](https://github.com/GoogolGenius).
