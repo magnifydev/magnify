@@ -4,6 +4,7 @@ import {
   AwardIcon,
   DocumentIcon,
   ExternalLinkIcon,
+  GitHubIcon,
   LinkedInIcon,
   MailIcon,
   SearchIcon,
@@ -54,7 +55,15 @@ const InfoViewComponent: FC<InfoViewProps> = ({
 
   return (
     <section className="info-page" aria-labelledby="info-heading">
-      <header className="info-lead">
+      <header className="info-intro">
+        <h1 id="info-heading" className="info-heading">
+          Linn-Mar Magnify
+        </h1>
+        <p className="info-summary">
+          A fast, searchable catalog for the{' '}
+          <span className="info-nowrap">{schoolYear} Linn-Mar</span> High School
+          Program of Studies.
+        </p>
         <a
           href={links.congressionalAppChallenge}
           target="_blank"
@@ -63,18 +72,26 @@ const InfoViewComponent: FC<InfoViewProps> = ({
         >
           <AwardIcon />
           <span>2023 Congressional App Challenge Winner · IA-02</span>
-          <ExternalLinkIcon className="ext-sm" />
         </a>
-
-        <h1 id="info-heading" className="info-heading">
-          Linn-Mar Magnify
-        </h1>
-        <p className="info-summary">
-          A fast, searchable catalog for the {schoolYear} Linn-Mar High School
-          Program of Studies.
-        </p>
-
-        <div className="info-cta-row">
+        <dl className="info-stats" aria-label="Catalog overview">
+          <div className="info-stat">
+            <dt>Courses</dt>
+            <dd>{stats.total}</dd>
+          </div>
+          <div className="info-stat">
+            <dt>Departments</dt>
+            <dd>{stats.tags}</dd>
+          </div>
+          <div className="info-stat">
+            <dt>AP Courses</dt>
+            <dd>{stats.ap}</dd>
+          </div>
+          <div className="info-stat">
+            <dt>Venture Strands</dt>
+            <dd>{stats.venture}</dd>
+          </div>
+        </dl>
+        <div className="info-actions">
           <button
             type="button"
             className="btn btn--primary"
@@ -95,154 +112,141 @@ const InfoViewComponent: FC<InfoViewProps> = ({
           </a>
         </div>
       </header>
-
-      <dl className="info-stats" aria-label="Catalog overview">
-        <div className="info-stat">
-          <dd>{stats.total}</dd>
-          <dt>Courses</dt>
+      <section className="info-section">
+        <h2 className="info-section-title">Using the catalog</h2>
+        <div className="info-section-body">
+          <ul className="info-list">
+            <li>
+              <strong>Search:</strong> Match course titles, IDs (such as{' '}
+              <code>SCI210</code>), or department names.
+            </li>
+            <li>
+              <strong>Filter &amp; sort:</strong> Combine multiple department
+              tags and sort alphabetically or by course ID.
+            </li>
+            <li>
+              <strong>Direct links:</strong> Copy a shareable link from any
+              course card header to jump straight to that class.
+            </li>
+            <li>
+              <strong>Venture strands:</strong> Highlighted red-tinted cards
+              bundle their included courses right inside.
+            </li>
+          </ul>
         </div>
-        <div className="info-stat">
-          <dd>{stats.tags}</dd>
-          <dt>Departments</dt>
+      </section>
+      <section className="info-section">
+        <h2 className="info-section-title">Keyboard shortcuts</h2>
+        <div className="info-section-body">
+          <ul className="info-kbd-list">
+            <li>
+              <kbd>/</kbd>
+              <span>Focus search from anywhere</span>
+            </li>
+            <li>
+              <kbd>Esc</kbd>
+              <span>Clear search or close a dialog</span>
+            </li>
+            <li>
+              <kbd>⌘ / Ctrl + ↵</kbd>
+              <span>Save edits in the course editor</span>
+            </li>
+            <li>
+              <kbd>Wheel</kbd>
+              <span>Scroll horizontally across tags</span>
+            </li>
+            <li>
+              <kbd>⌘ / Ctrl + P</kbd>
+              <span>Print with full descriptions</span>
+            </li>
+          </ul>
         </div>
-        <div className="info-stat">
-          <dd>{stats.ap}</dd>
-          <dt>AP Courses</dt>
+      </section>
+      <section className="info-section">
+        <h2 className="info-section-title">Data accuracy</h2>
+        <div className="info-section-body">
+          <div className="info-split">
+            <div className="info-text">
+              <p className="info-copy">
+                Always verify prerequisites, credits, and availability with the
+                official PDF or your school counselor.
+              </p>
+              <p className="info-copy">
+                Notice a mistake or outdated description? Send a quick note.
+              </p>
+            </div>
+            <div className="info-actions">
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={onOpenContact}
+              >
+                <MailIcon />
+                <span>Send feedback</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <div className="info-stat">
-          <dd>{stats.venture}</dd>
-          <dt>Venture Strands</dt>
-        </div>
-      </dl>
-
-      <div className="info-panels">
-        <article className="info-panel">
-          <h2 className="info-panel-title">Using the catalog</h2>
-          <div className="info-panel-body">
-            <ul className="info-bullets">
-              <li>
-                <strong>Search:</strong> Match course titles, IDs (such as{' '}
-                <code>SCI210</code>), or department names.
-              </li>
-              <li>
-                <strong>Filter &amp; sort:</strong> Combine multiple department
-                tags and sort alphabetically or by course ID.
-              </li>
-              <li>
-                <strong>Direct links:</strong> Copy a shareable link from any
-                course card header to jump straight to that class.
-              </li>
-              <li>
-                <strong>Venture strands:</strong> Highlighted red-tinted cards
-                bundle their included courses right inside.
-              </li>
-            </ul>
-          </div>
-          <div className="info-panel-foot">
-            <button
-              type="button"
-              className="text-action"
-              onClick={onBrowseCourses}
-            >
-              Go to course catalog →
-            </button>
-          </div>
-        </article>
-
-        <article className="info-panel">
-          <h2 className="info-panel-title">Keyboard shortcuts</h2>
-          <div className="info-panel-body">
-            <ul className="info-kbd-list">
-              <li>
-                <kbd>/</kbd>
-                <span>Focus search from anywhere</span>
-              </li>
-              <li>
-                <kbd>Esc</kbd>
-                <span>Clear search or close a dialog</span>
-              </li>
-              <li>
-                <kbd>⌘ / Ctrl + ↵</kbd>
-                <span>Save edits in the course editor</span>
-              </li>
-              <li>
-                <kbd>Wheel</kbd>
-                <span>Scroll horizontally across tags</span>
-              </li>
-            </ul>
-          </div>
-          <div className="info-panel-foot">
-            <span className="info-foot-note">
-              Print view expands descriptions automatically.
-            </span>
-          </div>
-        </article>
-
-        <article className="info-panel">
-          <h2 className="info-panel-title">Created by</h2>
-          <div className="info-panel-body">
-            <ul className="creator-list">
-              {CREATORS.map((creator) => (
-                <li key={creator.name} className="creator-row">
-                  <div className="creator-info">
-                    <span className="creator-name">{creator.name}</span>
-                    <span className="creator-meta">
-                      {creator.highSchool} · {creator.college}
-                    </span>
-                  </div>
-                  <a
-                    href={creator.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="creator-linkedin"
-                    aria-label={`${creator.name} on LinkedIn`}
-                    title="LinkedIn"
-                  >
-                    <LinkedInIcon />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="info-panel-foot">
-            <a
-              href={links.congressionalAppChallenge}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-action"
-            >
-              Congressional App Challenge page →
-            </a>
-          </div>
-        </article>
-
-        <article className="info-panel">
-          <h2 className="info-panel-title">Data accuracy</h2>
-          <div className="info-panel-body">
+      </section>
+      <section className="info-section">
+        <h2 className="info-section-title">Contribute to Magnify</h2>
+        <div className="info-section-body">
+          <div className="info-split">
             <p className="info-copy">
-              Course information reflects the {schoolYear} Linn-Mar High School
-              Program of Studies. Always verify prerequisites, credits, and
-              availability with the official PDF or your school counselor.
+              Magnify is built with React, TypeScript, and Firebase. Fix course
+              data, report a bug, or build a feature. A maintainer reviews every
+              pull request.
             </p>
-            <p className="info-copy info-copy--muted">
-              Notice a mistake or outdated description? Send a quick note via
-              the contact form.
-            </p>
+            <div className="info-actions">
+              <a
+                href={links.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--primary"
+              >
+                <GitHubIcon />
+                <span>View on GitHub</span>
+              </a>
+              <a
+                href={links.contributingGuide}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--secondary"
+              >
+                <span>Read the guide</span>
+                <ExternalLinkIcon className="ext-sm" />
+              </a>
+            </div>
           </div>
-          <div className="info-panel-foot">
-            <button
-              type="button"
-              className="text-action"
-              onClick={onOpenContact}
-            >
-              <MailIcon />
-              <span>Send feedback</span>
-            </button>
-          </div>
-        </article>
-      </div>
+        </div>
+      </section>
+      <section className="info-section">
+        <h2 className="info-section-title">Created by</h2>
+        <div className="info-section-body">
+          <ul className="creator-list">
+            {CREATORS.map((creator) => (
+              <li key={creator.name} className="creator-row">
+                <div className="creator-info">
+                  <span className="creator-name">{creator.name}</span>
+                  <span className="creator-meta">{creator.highSchool}</span>
+                  <span className="creator-meta">{creator.college}</span>
+                </div>
+                <a
+                  href={creator.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="creator-linkedin"
+                  aria-label={`${creator.name} on LinkedIn`}
+                  title="LinkedIn"
+                >
+                  <LinkedInIcon />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </section>
   );
 };
-
 export const InfoView = memo(InfoViewComponent);
