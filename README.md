@@ -24,4 +24,4 @@ Copy `.env.example` to `.env.local` and set `REACT_APP_RECAPTCHA_ENTERPRISE_SITE
 
 If you would like to help improve this project, please feel free to create a pull request and review our [code of conduct](./CODE_OF_CONDUCT.md) as well as the [contributing](./CONTRIBUTING.md) guidelines.
 
-Developed by [Varun Pradeep](https://github.com/Ascent817) and [Erich Nguyen](https://github.com/GoogolGenius).
+Developed by [Varun Pradeep](https://github.com/Ascent817) (Linn-Mar Class of 2025) and [Erich Nguyen](https://github.com/GoogolGenius) (Linn-Mar Class of 2026).
