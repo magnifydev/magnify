@@ -45,7 +45,12 @@ import {
 const App: FC = () => {
   const { toast, showToast, dismissToast } = useToast();
   const { user, authLevel, authReady, toggleSignIn } = useAuth(showToast);
-  const { config: appConfig, tagIdToValue, updateAppConfig } = useAppConfig();
+  const {
+    config: appConfig,
+    tagIdToValue,
+    updateAppConfig,
+    saveSchoolCalendar,
+  } = useAppConfig();
   const {
     courseData,
     entries,
@@ -409,6 +414,8 @@ const App: FC = () => {
                 syncStatus={syncStatus}
                 isSignedIn={Boolean(user)}
                 ownerName={user?.displayName || undefined}
+                schoolYear={appConfig.schoolYear}
+                schoolCalendars={appConfig.schoolCalendars}
                 onAddCourse={addCourseToPlan}
                 onMoveCourse={moveCourseInPlan}
                 onSplitCourse={splitCourseInPlan}
@@ -431,6 +438,7 @@ const App: FC = () => {
                 onDeleteCourse={deleteCourse}
                 onPublishCatalog={publishCatalog}
                 onUpdateAppConfig={updateAppConfig}
+                onSaveSchoolCalendar={saveSchoolCalendar}
                 onListBackups={listBackups}
                 onRestoreBackup={restoreBackup}
                 onNotify={showToast}
