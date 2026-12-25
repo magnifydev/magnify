@@ -1,4 +1,5 @@
 import {
+  BELL_SCHEDULE_YEAR,
   GRADE_LABELS,
   GRADE_YEARS,
   GradeYear,
@@ -12,7 +13,6 @@ interface CalendarExportDialogProps {
   items: PlannedCourse[];
   /** At least one. */
   calendars: SchoolCalendar[];
-  bellScheduleYear: string;
   defaultGrade: GradeYear;
   defaultSchoolYear?: string;
   onExport: (grade: GradeYear, calendar: SchoolCalendar) => void;
@@ -22,7 +22,6 @@ interface CalendarExportDialogProps {
 const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
   items,
   calendars,
-  bellScheduleYear,
   defaultGrade,
   defaultSchoolYear,
   onExport,
@@ -122,7 +121,7 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
           </label>
 
           <p className="field-hint">
-            Skips days off. Class times come from the {bellScheduleYear} bell
+            Skips days off. Class times come from the {BELL_SCHEDULE_YEAR} bell
             schedule and may change.
           </p>
 

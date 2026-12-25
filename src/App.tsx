@@ -51,7 +51,6 @@ const App: FC = () => {
     tagIdToValue,
     updateAppConfig,
     saveSchoolCalendar,
-    saveBellSchedule,
   } = useAppConfig();
   const {
     courseData,
@@ -421,7 +420,6 @@ const App: FC = () => {
                 ownerName={user?.displayName || undefined}
                 schoolYear={appConfig.schoolYear}
                 schoolCalendars={appConfig.schoolCalendars}
-                bellSchedule={appConfig.bellSchedule}
                 onAddCourse={addCourseToPlan}
                 onMoveCourse={moveCourseInPlan}
                 onSplitCourse={splitCourseInPlan}
@@ -447,7 +445,6 @@ const App: FC = () => {
                 onPublishCatalog={publishCatalog}
                 onUpdateAppConfig={updateAppConfig}
                 onSaveSchoolCalendar={saveSchoolCalendar}
-                onSaveBellSchedule={saveBellSchedule}
                 onListBackups={listBackups}
                 onRestoreBackup={restoreBackup}
                 onNotify={showToast}

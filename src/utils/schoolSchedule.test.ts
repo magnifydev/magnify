@@ -1,13 +1,7 @@
+import { calendar2026, calendar2027 } from '../fixtures/schoolCalendars';
 import {
-  bellSchedule,
-  calendar2026,
-  calendar2027,
-} from '../fixtures/schoolSchedule';
-import {
-  findBellProblems,
   findCalendarProblems,
   getSchoolDays,
-  normalizeBellSchedule,
   normalizeSchoolCalendar,
 } from './schoolSchedule';
 
@@ -63,24 +57,5 @@ describe('school calendars', () => {
   ])('rejects %s', (_label, change) => {
     const calendar = normalizeSchoolCalendar({ ...calendar2027, ...change });
     expect(findCalendarProblems(calendar)).not.toEqual([]);
-  });
-});
-
-describe('bell schedules', () => {
-  it('accepts the published schedule', () => {
-    expect(findBellProblems(normalizeBellSchedule(bellSchedule))).toEqual([]);
-  });
-
-  it('rejects missing, backward and overlapping periods', () => {
-    const withTime = (period: number, start: string, end: string) =>
-      normalizeBellSchedule({
-        ...bellSchedule,
-        times: bellSchedule.times.map((t) =>
-          t.period === period ? { period, start, end } : t
-        ),
-      });
-    expect(findBellProblems(withTime(4, '', ''))).not.toEqual([]);
-    expect(findBellProblems(withTime(4, '12:00', '11:20'))).not.toEqual([]);
-    expect(findBellProblems(withTime(4, '11:00', '12:00'))).not.toEqual([]);
   });
 });

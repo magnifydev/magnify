@@ -1,13 +1,6 @@
-import {
-  BellSchedule,
-  GradeYear,
-  PLANNER_ROWS,
-  Quarter,
-  SchoolCalendar,
-} from '../types';
+import { GradeYear, Quarter, SchoolCalendar } from '../types';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SCHOOL_YEAR_RE = /^(\d{4})-(\d{4})$/;
 
 export const addDays = (date: string, days: number): string => {
@@ -85,28 +78,13 @@ export const normalizeSchoolCalendar = (raw: unknown): SchoolCalendar => {
   };
 };
 
-export const normalizeBellSchedule = (raw: unknown): BellSchedule => {
-  const data = asRecord(raw);
-  const times = asList(data.times).map(asRecord);
-  return {
-    schoolYear: asText(data.schoolYear),
-    times: PLANNER_ROWS.map(({ period }) => {
-      const match = times.find((t) => Number(t.period) === period);
-      return { period, start: asText(match?.start), end: asText(match?.end) };
-    }),
-  };
-};
-
-const checkSchoolYear = (schoolYear: string): string[] => {
-  const match = schoolYear.match(SCHOOL_YEAR_RE);
-  return match && Number(match[2]) === Number(match[1]) + 1
-    ? []
-    : ['School year must look like 2027-2028.'];
-};
-
 /** Problems that would put classes on the wrong day. Empty when usable. */
 export const findCalendarProblems = (calendar: SchoolCalendar): string[] => {
-  const problems = checkSchoolYear(calendar.schoolYear);
+  const problems: string[] = [];
+  const years = calendar.schoolYear.match(SCHOOL_YEAR_RE);
+  if (!years || Number(years[2]) !== Number(years[1]) + 1) {
+    problems.push('School year must look like 2027-2028.');
+  }
   const { firstDay, quarterEnds, noSchool, earlyDismissals } = calendar;
   const milestones = [firstDay.freshman, firstDay.upperclass, ...quarterEnds];
   if (![...milestones, ...noSchool, ...earlyDismissals].every(isDate)) {
@@ -143,27 +121,6 @@ export const findCalendarProblems = (calendar: SchoolCalendar): string[] => {
   }
   if (earlyDismissals.some((d) => !isWeekday(d) || daysOff.has(d))) {
     problems.push('Early dismissals must be school days.');
-  }
-  return problems;
-};
-
-export const findBellProblems = (schedule: BellSchedule): string[] => {
-  const problems = checkSchoolYear(schedule.schoolYear);
-  const { times } = schedule;
-  if (
-    times.length !== PLANNER_ROWS.length ||
-    !times.every((t) => TIME_RE.test(t.start) && TIME_RE.test(t.end))
-  ) {
-    return [...problems, 'Every period needs a start and end time.'];
-  }
-  if (times.some((t) => t.start >= t.end)) {
-    problems.push('Each period must end after it starts.');
-  }
-  const regular = times
-    .filter((t) => t.period >= 1 && t.period <= 8)
-    .sort((a, b) => a.period - b.period);
-  if (regular.some((t, i) => i > 0 && regular[i - 1].end > t.start)) {
-    problems.push('Periods 1 to 8 must be in order and not overlap.');
   }
   return problems;
 };

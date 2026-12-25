@@ -1,10 +1,8 @@
 import { db } from '../config';
 import { links, TagDefinition, TAGS } from '../data';
-import { BellSchedule, SchoolCalendar } from '../types';
+import { SchoolCalendar } from '../types';
 import {
-  findBellProblems,
   findCalendarProblems,
-  normalizeBellSchedule,
   normalizeSchoolCalendar,
 } from '../utils/schoolSchedule';
 import { get, ref, update } from 'firebase/database';
@@ -15,7 +13,6 @@ export interface AppConfig {
   programOfStudiesPDF: string;
   tags: TagDefinition[];
   schoolCalendars: SchoolCalendar[];
-  bellSchedule: BellSchedule | null;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -52,17 +49,11 @@ const readCalendars = (raw: unknown): SchoolCalendar[] =>
     .filter((calendar) => findCalendarProblems(calendar).length === 0)
     .sort(bySchoolYear);
 
-const readBellSchedule = (raw: unknown): BellSchedule | null => {
-  const schedule = normalizeBellSchedule(raw);
-  return findBellProblems(schedule).length === 0 ? schedule : null;
-};
-
 const DEFAULT_CONFIG: AppConfig = {
   schoolYear: links.schoolYear,
   programOfStudiesPDF: links.programOfStudiesPDF,
   tags: [...TAGS],
   schoolCalendars: [],
-  bellSchedule: null,
 };
 
 export const useAppConfig = () => {
@@ -81,7 +72,6 @@ export const useAppConfig = () => {
             DEFAULT_CONFIG.programOfStudiesPDF,
           tags: normalizeTags(remote.tags),
           schoolCalendars: readCalendars(remote.schoolCalendars),
-          bellSchedule: readBellSchedule(remote.bellSchedule),
           updatedAt: remote.updatedAt,
           updatedBy: remote.updatedBy,
         });
@@ -145,16 +135,10 @@ export const useAppConfig = () => {
     }));
   }, []);
 
-  const saveBellSchedule = useCallback(async (bellSchedule: BellSchedule) => {
-    await update(ref(db, 'config'), { bellSchedule });
-    setConfig((prev) => ({ ...prev, bellSchedule }));
-  }, []);
-
   return {
     config,
     tagIdToValue,
     updateAppConfig,
     saveSchoolCalendar,
-    saveBellSchedule,
   };
 };

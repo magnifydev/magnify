@@ -1,5 +1,4 @@
 import {
-  BellSchedule,
   FourYearPlan,
   GradeYear,
   isSpecialPeriod,
@@ -64,7 +63,6 @@ const describePeriods = (item: PlannedCourse): string => {
 const buildCourseEvent = (
   item: PlannedCourse,
   calendar: SchoolCalendar,
-  bellSchedule: BellSchedule,
   stamp: string
 ): string[] => {
   const earlyDismissals = new Set(calendar.earlyDismissals);
@@ -77,7 +75,7 @@ const buildCourseEvent = (
   const firstDay = classDays[0];
   const lastDay = classDays[classDays.length - 1];
   const bellFor = (period: number) =>
-    bellSchedule.times.find((t) => t.period === period);
+    PLANNER_ROWS.find((row) => row.period === period);
   const startTime = bellFor(item.startPeriod)?.start;
   const endTime = bellFor(getEndPeriod(item))?.end;
   if (!firstDay || !startTime || !endTime) return [];
@@ -153,7 +151,6 @@ export const buildPlanIcs = (
   plan: FourYearPlan,
   grade: GradeYear,
   calendar: SchoolCalendar,
-  bellSchedule: BellSchedule,
   now: Date = new Date()
 ): string => {
   const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -173,9 +170,7 @@ export const buildPlanIcs = (
     `X-WR-CALNAME:Grade ${grade} Schedule ${calendar.schoolYear}`,
     `X-WR-TIMEZONE:${TIME_ZONE}`,
     ...VTIMEZONE,
-    ...items.flatMap((item) =>
-      buildCourseEvent(item, calendar, bellSchedule, stamp)
-    ),
+    ...items.flatMap((item) => buildCourseEvent(item, calendar, stamp)),
     ...calendar.earlyDismissals
       .filter((date) => plannedDays.has(date))
       .flatMap((date) => buildEarlyDismissalEvent(date, stamp)),

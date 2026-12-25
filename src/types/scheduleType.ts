@@ -12,16 +12,3 @@ export interface SchoolCalendar {
   /** Student day total printed on the calendar, used to check the dates. */
   studentDays?: number;
 }
-
-export interface BellTime {
-  /** Planner period: 1-8, 0 Early, 9 Flex AM, 10 Flex PM. */
-  period: number;
-  /** 24-hour HH:MM. */
-  start: string;
-  end: string;
-}
-
-export interface BellSchedule {
-  schoolYear: string;
-  times: BellTime[];
-}
