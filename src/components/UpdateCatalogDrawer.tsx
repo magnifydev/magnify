@@ -12,7 +12,12 @@ import {
   parseProgramOfStudiesPdf,
   SectionResult,
 } from '../services/pdfParser';
-import { CourseDataType, CourseEntry } from '../types';
+import {
+  BellSchedule,
+  CourseDataType,
+  CourseEntry,
+  SchoolCalendar,
+} from '../types';
 import { isEmptyFieldValue } from '../utils';
 import {
   applyCatalogDiff,
@@ -34,6 +39,7 @@ import {
   TrashIcon,
   UploadIcon,
 } from './Icons';
+import { ScheduleSettings } from './ScheduleSettings';
 import {
   FC,
   memo,
@@ -66,6 +72,8 @@ interface UpdateCatalogDrawerProps {
     >,
     updatedBy?: string
   ) => Promise<void>;
+  onSaveSchoolCalendar: (calendar: SchoolCalendar) => Promise<void>;
+  onSaveBellSchedule: (schedule: BellSchedule) => Promise<void>;
   onListBackups: () => Promise<CatalogBackupMeta[]>;
   onRestoreBackup: (backupId: string, createdBy: string) => Promise<number>;
   onNotify: (message: string, isError?: boolean) => void;
@@ -131,6 +139,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onDeleteCourse,
   onPublishCatalog,
   onUpdateAppConfig,
+  onSaveSchoolCalendar,
+  onSaveBellSchedule,
   onListBackups,
   onRestoreBackup,
   onNotify,
@@ -1656,6 +1666,17 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 </button>
               </div>
             </form>
+
+            <ScheduleSettings
+              calendars={appConfig.schoolCalendars}
+              bellSchedule={appConfig.bellSchedule}
+              onSave={(draft) =>
+                draft.kind === 'calendar'
+                  ? onSaveSchoolCalendar(draft.value)
+                  : onSaveBellSchedule(draft.value)
+              }
+              onNotify={onNotify}
+            />
 
             <div className="manage-tags-section">
               <div className="manage-tags-head">

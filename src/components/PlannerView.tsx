@@ -1,7 +1,8 @@
-import { SchoolCalendar, TagDefinition, TAGS } from '../data';
+import { TagDefinition, TAGS } from '../data';
 import { TOTAL_CREDITS } from '../data/gradRequirements';
 import { PlanSyncStatus } from '../hooks';
 import {
+  BellSchedule,
   CourseType,
   FourYearPlan,
   getRowIndex,
@@ -15,6 +16,7 @@ import {
   PLANNER_ROWS,
   Quarter,
   QUARTERS,
+  SchoolCalendar,
 } from '../types';
 import { IndexedCourse } from '../utils';
 import {
@@ -96,6 +98,8 @@ interface PlannerViewProps {
   isSignedIn: boolean;
   ownerName?: string;
   schoolYear?: string;
+  schoolCalendars: SchoolCalendar[];
+  bellSchedule: BellSchedule | null;
   onAddCourse: (
     courseKey: string,
     course: CourseType,
@@ -197,6 +201,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   isSignedIn,
   ownerName,
   schoolYear,
+  schoolCalendars,
+  bellSchedule,
   onAddCourse,
   onMoveCourse,
   onSplitCourse,
@@ -391,24 +397,29 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       onNotify('Add some courses first before exporting.', true);
       return;
     }
+    if (!bellSchedule || schoolCalendars.length === 0) {
+      onNotify('Calendar export is not ready yet.', true);
+      return;
+    }
     setIsCalendarExportOpen(true);
-  }, [onNotify, plan.items.length]);
+  }, [bellSchedule, onNotify, plan.items.length, schoolCalendars.length]);
 
   const handleExportIcs = useCallback(
     (grade: GradeYear, calendar: SchoolCalendar) => {
+      if (!bellSchedule) return;
       const fileName = buildFileName(
         ownerName,
         `grade-${grade}-${calendar.schoolYear}.ics`
       );
       downloadFile(
         fileName,
-        buildPlanIcs(plan, grade, calendar),
+        buildPlanIcs(plan, grade, calendar, bellSchedule),
         'text/calendar;charset=utf-8'
       );
       setIsCalendarExportOpen(false);
       onNotify(`Exported ${fileName}`);
     },
-    [onNotify, ownerName, plan]
+    [bellSchedule, onNotify, ownerName, plan]
   );
 
   const handlePrint = useCallback(() => {
@@ -1000,9 +1011,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         {renderMain}
       </Layout>
 
-      {isCalendarExportOpen && (
+      {isCalendarExportOpen && bellSchedule && (
         <CalendarExportDialog
           items={plan.items}
+          calendars={schoolCalendars}
+          bellScheduleYear={bellSchedule.schoolYear}
           defaultGrade={activeTab === 'all' ? pickerGrade : activeTab}
           defaultSchoolYear={schoolYear}
           onCancel={() => setIsCalendarExportOpen(false)}

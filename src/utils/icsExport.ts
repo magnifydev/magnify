@@ -1,57 +1,16 @@
-import { BELL_TIMES, SchoolCalendar } from '../data/schoolCalendar';
 import {
+  BellSchedule,
   FourYearPlan,
   GradeYear,
   isSpecialPeriod,
   PlannedCourse,
   PLANNER_ROWS,
-  Quarter,
+  SchoolCalendar,
 } from '../types';
+import { addDays, getSchoolDays, weekdaysBetween } from './schoolSchedule';
 
 const TIME_ZONE = 'America/Chicago';
 const MAX_LINE_OCTETS = 75;
-
-const addDays = (date: string, days: number): string => {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-const isWeekday = (date: string): boolean => {
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return day !== 0 && day !== 6;
-};
-
-const weekdaysBetween = (start: string, end: string): string[] => {
-  const days: string[] = [];
-  for (let d = start; d <= end; d = addDays(d, 1)) {
-    if (isWeekday(d)) days.push(d);
-  }
-  return days;
-};
-
-const getNoSchoolDays = (calendar: SchoolCalendar): Set<string> =>
-  new Set(
-    calendar.noSchool.flatMap((entry) =>
-      typeof entry === 'string' ? [entry] : weekdaysBetween(entry[0], entry[1])
-    )
-  );
-
-/** Student days from the start of one quarter to the end of another. */
-export const getSchoolDays = (
-  calendar: SchoolCalendar,
-  grade: GradeYear,
-  startQuarter: Quarter,
-  spanQuarters: number
-): string[] => {
-  const start =
-    startQuarter === 1
-      ? calendar.firstDay[grade === 9 ? 'freshman' : 'upperclass']
-      : addDays(calendar.quarterEnds[startQuarter - 2], 1);
-  const end = calendar.quarterEnds[startQuarter + spanQuarters - 2];
-  const noSchool = getNoSchoolDays(calendar);
-  return weekdaysBetween(start, end).filter((d) => !noSchool.has(d));
-};
 
 const escapeText = (text: string): string =>
   text
@@ -86,7 +45,7 @@ const foldLine = (line: string): string => {
 const toIcsDate = (date: string): string => date.replace(/-/g, '');
 
 const toLocalDateTime = (date: string, time: string): string =>
-  `${toIcsDate(date)}T${time}00`;
+  `${toIcsDate(date)}T${time.replace(':', '')}00`;
 
 const getEndPeriod = (item: PlannedCourse): number =>
   isSpecialPeriod(item.startPeriod)
@@ -105,6 +64,7 @@ const describePeriods = (item: PlannedCourse): string => {
 const buildCourseEvent = (
   item: PlannedCourse,
   calendar: SchoolCalendar,
+  bellSchedule: BellSchedule,
   stamp: string
 ): string[] => {
   const earlyDismissals = new Set(calendar.earlyDismissals);
@@ -116,8 +76,11 @@ const buildCourseEvent = (
   ).filter((d) => !earlyDismissals.has(d));
   const firstDay = classDays[0];
   const lastDay = classDays[classDays.length - 1];
-  const startTime = BELL_TIMES[item.startPeriod][0];
-  const endTime = BELL_TIMES[getEndPeriod(item)][1];
+  const bellFor = (period: number) =>
+    bellSchedule.times.find((t) => t.period === period);
+  const startTime = bellFor(item.startPeriod)?.start;
+  const endTime = bellFor(getEndPeriod(item))?.end;
+  if (!firstDay || !startTime || !endTime) return [];
 
   const meets = new Set(classDays);
   const skipped = weekdaysBetween(firstDay, lastDay).filter(
@@ -190,6 +153,7 @@ export const buildPlanIcs = (
   plan: FourYearPlan,
   grade: GradeYear,
   calendar: SchoolCalendar,
+  bellSchedule: BellSchedule,
   now: Date = new Date()
 ): string => {
   const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -209,7 +173,9 @@ export const buildPlanIcs = (
     `X-WR-CALNAME:Grade ${grade} Schedule ${calendar.schoolYear}`,
     `X-WR-TIMEZONE:${TIME_ZONE}`,
     ...VTIMEZONE,
-    ...items.flatMap((item) => buildCourseEvent(item, calendar, stamp)),
+    ...items.flatMap((item) =>
+      buildCourseEvent(item, calendar, bellSchedule, stamp)
+    ),
     ...calendar.earlyDismissals
       .filter((date) => plannedDays.has(date))
       .flatMap((date) => buildEarlyDismissalEvent(date, stamp)),

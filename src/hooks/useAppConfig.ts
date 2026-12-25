@@ -1,5 +1,12 @@
 import { db } from '../config';
 import { links, TagDefinition, TAGS } from '../data';
+import { BellSchedule, SchoolCalendar } from '../types';
+import {
+  findBellProblems,
+  findCalendarProblems,
+  normalizeBellSchedule,
+  normalizeSchoolCalendar,
+} from '../utils/schoolSchedule';
 import { get, ref, update } from 'firebase/database';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -7,6 +14,8 @@ export interface AppConfig {
   schoolYear: string;
   programOfStudiesPDF: string;
   tags: TagDefinition[];
+  schoolCalendars: SchoolCalendar[];
+  bellSchedule: BellSchedule | null;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -34,10 +43,26 @@ const normalizeTags = (raw: unknown): TagDefinition[] => {
   return cleaned.length > 0 ? cleaned : [...TAGS];
 };
 
+const bySchoolYear = (a: SchoolCalendar, b: SchoolCalendar) =>
+  a.schoolYear.localeCompare(b.schoolYear);
+
+const readCalendars = (raw: unknown): SchoolCalendar[] =>
+  Object.values(raw && typeof raw === 'object' ? raw : {})
+    .map(normalizeSchoolCalendar)
+    .filter((calendar) => findCalendarProblems(calendar).length === 0)
+    .sort(bySchoolYear);
+
+const readBellSchedule = (raw: unknown): BellSchedule | null => {
+  const schedule = normalizeBellSchedule(raw);
+  return findBellProblems(schedule).length === 0 ? schedule : null;
+};
+
 const DEFAULT_CONFIG: AppConfig = {
   schoolYear: links.schoolYear,
   programOfStudiesPDF: links.programOfStudiesPDF,
   tags: [...TAGS],
+  schoolCalendars: [],
+  bellSchedule: null,
 };
 
 export const useAppConfig = () => {
@@ -55,6 +80,8 @@ export const useAppConfig = () => {
             remote.programOfStudiesPDF?.trim() ||
             DEFAULT_CONFIG.programOfStudiesPDF,
           tags: normalizeTags(remote.tags),
+          schoolCalendars: readCalendars(remote.schoolCalendars),
+          bellSchedule: readBellSchedule(remote.bellSchedule),
           updatedAt: remote.updatedAt,
           updatedBy: remote.updatedBy,
         });
@@ -89,7 +116,7 @@ export const useAppConfig = () => {
       >,
       updatedBy?: string
     ) => {
-      const payload: AppConfig = {
+      const payload = {
         schoolYear: next.schoolYear?.trim() || config.schoolYear,
         programOfStudiesPDF:
           next.programOfStudiesPDF?.trim() || config.programOfStudiesPDF,
@@ -98,10 +125,36 @@ export const useAppConfig = () => {
         ...(updatedBy ? { updatedBy } : {}),
       };
       await update(ref(db, 'config'), payload);
-      setConfig(payload);
+      setConfig((prev) => ({ ...prev, ...payload }));
     },
     [config.programOfStudiesPDF, config.schoolYear, config.tags]
   );
 
-  return { config, tagIdToValue, updateAppConfig };
+  const saveSchoolCalendar = useCallback(async (calendar: SchoolCalendar) => {
+    await update(ref(db, 'config/schoolCalendars'), {
+      [calendar.schoolYear]: calendar,
+    });
+    setConfig((prev) => ({
+      ...prev,
+      schoolCalendars: [
+        ...prev.schoolCalendars.filter(
+          (c) => c.schoolYear !== calendar.schoolYear
+        ),
+        calendar,
+      ].sort(bySchoolYear),
+    }));
+  }, []);
+
+  const saveBellSchedule = useCallback(async (bellSchedule: BellSchedule) => {
+    await update(ref(db, 'config'), { bellSchedule });
+    setConfig((prev) => ({ ...prev, bellSchedule }));
+  }, []);
+
+  return {
+    config,
+    tagIdToValue,
+    updateAppConfig,
+    saveSchoolCalendar,
+    saveBellSchedule,
+  };
 };

@@ -1760,6 +1760,72 @@ fieldset {
 }
 
 /* ==========================================================================
+   School Calendar & Bell Schedule Import
+   ========================================================================== */
+
+.schedule-review {
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.schedule-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.schedule-dates {
+  font-variant-numeric: tabular-nums;
+  height: 150px;
+}
+
+.schedule-times {
+  display: grid;
+  gap: 8px;
+}
+
+.schedule-time-row {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 64px repeat(2, minmax(0, 1fr));
+}
+
+.schedule-time-row .field-input {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+@media (max-width: 767px) {
+  .schedule-time-row .field-input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
+.schedule-status {
+  min-height: 84px;
+}
+
+.schedule-row {
+  justify-content: space-between;
+}
+
+.schedule-import {
+  justify-content: center;
+  min-width: 118px;
+}
+
+.schedule-import.is-disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.schedule-import:focus-within {
+  box-shadow: var(--shadow-ring-focus);
+}
+
+/* ==========================================================================
    Info Page
    ========================================================================== */
 
