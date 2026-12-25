@@ -27,6 +27,10 @@ export interface FourYearPlan {
   updatedAt: string;
   notes: string;
   items: PlannedCourse[];
+  /** Class of, which decides the graduation requirements. */
+  gradYear?: number;
+  /** Requirement IDs the student marked as done outside the plan. */
+  completedRequirements?: string[];
 }
 
 export const GRADE_YEARS: readonly GradeYear[] = [9, 10, 11, 12];

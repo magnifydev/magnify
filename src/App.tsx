@@ -17,6 +17,7 @@ import {
   TopBar,
   UpdateCatalogDrawer,
 } from './components';
+import { isLayoutPreview } from './components/planner/layoutPreview';
 import {
   useAppConfig,
   useAuth,
@@ -67,12 +68,15 @@ const App: FC = () => {
     removeCourseFromPlan,
     clearGrade,
     setNotes,
+    setGradYear,
+    toggleRequirement,
   } = useFourYearPlan(user?.uid);
   const numColumns = useColumnCount();
 
   const [activeView, setActiveView] = useState<ActiveView>(() => {
     if (typeof window === 'undefined') return 'courses';
     if (window.location.hash) return 'courses';
+    if (isLayoutPreview()) return 'planner';
     const saved = window.sessionStorage.getItem('magnify_active_view');
     if (
       saved === 'courses' ||
@@ -416,6 +420,8 @@ const App: FC = () => {
                 onRemoveCourse={removeCourseFromPlan}
                 onClearGrade={clearGrade}
                 onChangeNotes={setNotes}
+                onChangeGradYear={setGradYear}
+                onToggleRequirement={toggleRequirement}
                 onJumpToCourse={handleJumpToCourseFromPlanner}
                 onSignIn={toggleSignIn}
                 onNotify={showToast}
