@@ -209,12 +209,12 @@ describe('planUtils', () => {
       { startQuarter: 1, spanQuarters: 1 },
       { startQuarter: 3, spanQuarters: 2 },
     ]);
-    expect(parseQuarterSegments("3 quarters (doesn't meet 2nd quarter)")).toEqual(
-      [
-        { startQuarter: 1, spanQuarters: 1 },
-        { startQuarter: 3, spanQuarters: 2 },
-      ]
-    );
+    expect(
+      parseQuarterSegments("3 quarters (doesn't meet 2nd quarter)")
+    ).toEqual([
+      { startQuarter: 1, spanQuarters: 1 },
+      { startQuarter: 3, spanQuarters: 2 },
+    ]);
     expect(parseQuarterSegments('First, third, and fourth quarters')).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
       { startQuarter: 3, spanQuarters: 2 },
