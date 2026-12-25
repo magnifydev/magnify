@@ -113,6 +113,13 @@ export const RotateCcwIcon: FC<IconProps> = ({ className }) => (
   </svg>
 );
 
+export const RotateCwIcon: FC<IconProps> = ({ className }) => (
+  <svg {...baseProps} className={className}>
+    <polyline points="23 4 23 10 17 10" />
+    <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
+  </svg>
+);
+
 export const LogInIcon: FC<IconProps> = ({ className }) => (
   <svg {...baseProps} className={className}>
     <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />

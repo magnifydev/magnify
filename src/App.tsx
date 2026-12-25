@@ -61,9 +61,15 @@ const App: FC = () => {
   const {
     plan,
     syncStatus,
+    canUndo,
+    canRedo,
+    undoPlan,
+    redoPlan,
     addCourseToPlan,
     moveCourseInPlan,
     splitCourseInPlan,
+    mergeCourseInPlan,
+    updateCustomCourseDetails,
     removeCourseFromPlan,
     clearGrade,
     setNotes,
@@ -409,9 +415,15 @@ const App: FC = () => {
                 syncStatus={syncStatus}
                 isSignedIn={Boolean(user)}
                 ownerName={user?.displayName || undefined}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={undoPlan}
+                onRedo={redoPlan}
                 onAddCourse={addCourseToPlan}
                 onMoveCourse={moveCourseInPlan}
                 onSplitCourse={splitCourseInPlan}
+                onMergeCourse={mergeCourseInPlan}
+                onUpdateCustomCourse={updateCustomCourseDetails}
                 onRemoveCourse={removeCourseFromPlan}
                 onClearGrade={clearGrade}
                 onChangeNotes={setNotes}

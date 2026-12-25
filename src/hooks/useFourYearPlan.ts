@@ -10,6 +10,8 @@ import {
 import {
   buildPlannedCourse,
   findFirstOpenSlot,
+  findMergePartner,
+  findSplitOpenSlots,
   getSpecialPeriodsForCourse,
   getValidStartPeriods,
   hasSlotConflict,
@@ -83,11 +85,21 @@ export const useFourYearPlan = (uid?: string | null) => {
   );
   const saveTimerRef = useRef<number | null>(null);
   const activeUidRef = useRef<string | null | undefined>(uid);
+  const planRef = useRef<FourYearPlan>(plan);
+  const historyRef = useRef<FourYearPlan[]>([]);
+  const redoRef = useRef<FourYearPlan[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
 
   activeUidRef.current = uid;
+  planRef.current = plan;
 
   // Load local immediately, then do one-time remote fetch when signed in
   useEffect(() => {
+    historyRef.current = [];
+    redoRef.current = [];
+    setCanUndo(false);
+    setCanRedo(false);
     const local = readLocalPlan(storageKey);
     setPlan(local);
 
@@ -166,42 +178,86 @@ export const useFourYearPlan = (uid?: string | null) => {
     };
   }, []);
 
-  const commitPlan = useCallback(
-    (updater: (prev: FourYearPlan) => FourYearPlan) => {
-      setPlan((prev) => {
-        const next: FourYearPlan = {
-          ...updater(prev),
-          updatedAt: new Date().toISOString(),
-        };
-        writeLocalPlan(storageKey, next);
+  const persistPlan = useCallback(
+    (next: FourYearPlan) => {
+      writeLocalPlan(storageKey, next);
 
-        const targetUid = activeUidRef.current;
-        if (targetUid) {
-          setSyncStatus('saving');
-          if (saveTimerRef.current !== null) {
-            window.clearTimeout(saveTimerRef.current);
-          }
-          saveTimerRef.current = window.setTimeout(() => {
-            saveTimerRef.current = null;
-            set(ref(db, `plans/${targetUid}`), next)
-              .then(() => {
-                if (activeUidRef.current === targetUid) {
-                  setSyncStatus('synced');
-                }
-              })
-              .catch(() => {
-                if (activeUidRef.current === targetUid) {
-                  setSyncStatus('error');
-                }
-              });
-          }, SYNC_DEBOUNCE_MS);
+      const targetUid = activeUidRef.current;
+      if (targetUid) {
+        setSyncStatus('saving');
+        if (saveTimerRef.current !== null) {
+          window.clearTimeout(saveTimerRef.current);
         }
-
-        return next;
-      });
+        saveTimerRef.current = window.setTimeout(() => {
+          saveTimerRef.current = null;
+          set(ref(db, `plans/${targetUid}`), next)
+            .then(() => {
+              if (activeUidRef.current === targetUid) {
+                setSyncStatus('synced');
+              }
+            })
+            .catch(() => {
+              if (activeUidRef.current === targetUid) {
+                setSyncStatus('error');
+              }
+            });
+        }, SYNC_DEBOUNCE_MS);
+      }
     },
     [storageKey]
   );
+
+  const commitPlan = useCallback(
+    (updater: (prev: FourYearPlan) => FourYearPlan, recordHistory = true) => {
+      const prev = planRef.current;
+      if (recordHistory) {
+        historyRef.current = [...historyRef.current.slice(-19), prev];
+        redoRef.current = [];
+        setCanUndo(true);
+        setCanRedo(false);
+      }
+      const next: FourYearPlan = {
+        ...updater(prev),
+        updatedAt: new Date().toISOString(),
+      };
+      planRef.current = next;
+      setPlan(next);
+      persistPlan(next);
+    },
+    [persistPlan]
+  );
+
+  const undoPlan = useCallback(() => {
+    const prevSnapshot = historyRef.current.pop();
+    if (!prevSnapshot) return false;
+    redoRef.current = [...redoRef.current.slice(-19), planRef.current];
+    setCanUndo(historyRef.current.length > 0);
+    setCanRedo(true);
+    const restored: FourYearPlan = {
+      ...prevSnapshot,
+      updatedAt: new Date().toISOString(),
+    };
+    planRef.current = restored;
+    setPlan(restored);
+    persistPlan(restored);
+    return true;
+  }, [persistPlan]);
+
+  const redoPlan = useCallback(() => {
+    const nextSnapshot = redoRef.current.pop();
+    if (!nextSnapshot) return false;
+    historyRef.current = [...historyRef.current.slice(-19), planRef.current];
+    setCanUndo(true);
+    setCanRedo(redoRef.current.length > 0);
+    const restored: FourYearPlan = {
+      ...nextSnapshot,
+      updatedAt: new Date().toISOString(),
+    };
+    planRef.current = restored;
+    setPlan(restored);
+    persistPlan(restored);
+    return true;
+  }, [persistPlan]);
 
   const addCourseToPlan = useCallback(
     (
@@ -226,7 +282,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         // Try pairing them in a valid aligned block band (P1-2, P3-4, P5-6, P7-8)
         let pair: { p1: number; p2: number } | null = null;
         for (const blockStart of [1, 3, 5, 7]) {
-          const sem2Start = sem1IsSkinny ? blockStart : blockStart;
+          const sem2Start = blockStart;
           const sem1Start = sem1IsSkinny ? blockStart + 1 : blockStart;
           const ok1 = !hasSlotConflict(plan.items, {
             grade,
@@ -341,48 +397,43 @@ export const useFourYearPlan = (uid?: string | null) => {
           );
         });
 
-        if (chosenPeriod === undefined) {
-          return {
-            ok: false,
-            reason: `No open slot for ${course.coursename} in Grade ${grade}.`,
-          };
+        if (chosenPeriod !== undefined) {
+          const pSpan: 1 | 2 | 3 | 4 = isSpecialPeriod(chosenPeriod)
+            ? 1
+            : spanPeriods;
+          const stamp = Date.now().toString(36);
+          let allocated = 0;
+          const newParts: PlannedCourse[] = segments.map((seg, idx) => {
+            const isLast = idx === segments.length - 1;
+            const partCredits = isLast
+              ? Math.round((totalCredits - allocated) * 100) / 100
+              : Math.round(
+                  totalCredits * (seg.spanQuarters / totalSegQuarters) * 10
+                ) / 10;
+            allocated += partCredits;
+            return {
+              id: `${courseKey}-${grade}-seg${idx + 1}-${stamp}`,
+              courseKey,
+              courseid: course.courseid,
+              coursename: course.coursename,
+              credits: partCredits,
+              grade,
+              startQuarter: seg.startQuarter,
+              spanQuarters: seg.spanQuarters,
+              startPeriod: chosenPeriod,
+              spanPeriods: pSpan,
+              format: course.format,
+              length: course.length,
+              primaryTag: pickPrimaryTag(course.tags),
+            };
+          });
+
+          commitPlan((prev) => ({
+            ...prev,
+            items: [...prev.items, ...newParts],
+          }));
+          return { ok: true };
         }
-
-        const pSpan: 1 | 2 | 3 | 4 = isSpecialPeriod(chosenPeriod)
-          ? 1
-          : spanPeriods;
-        const stamp = Date.now().toString(36);
-        let allocated = 0;
-        const newParts: PlannedCourse[] = segments.map((seg, idx) => {
-          const isLast = idx === segments.length - 1;
-          const partCredits = isLast
-            ? Math.round((totalCredits - allocated) * 100) / 100
-            : Math.round(
-                totalCredits * (seg.spanQuarters / totalSegQuarters) * 10
-              ) / 10;
-          allocated += partCredits;
-          return {
-            id: `${courseKey}-${grade}-seg${idx + 1}-${stamp}`,
-            courseKey,
-            courseid: course.courseid,
-            coursename: course.coursename,
-            credits: partCredits,
-            grade,
-            startQuarter: seg.startQuarter,
-            spanQuarters: seg.spanQuarters,
-            startPeriod: chosenPeriod,
-            spanPeriods: pSpan,
-            format: course.format,
-            length: course.length,
-            primaryTag: pickPrimaryTag(course.tags),
-          };
-        });
-
-        commitPlan((prev) => ({
-          ...prev,
-          items: [...prev.items, ...newParts],
-        }));
-        return { ok: true };
       }
 
       let slot = preferredSlot ?? null;
@@ -426,6 +477,49 @@ export const useFourYearPlan = (uid?: string | null) => {
       }
 
       if (!slot) {
+        // Split multi-quarter courses across non-contiguous open slots when available
+        const splitSlots = findSplitOpenSlots(
+          plan.items,
+          grade,
+          spanQuarters,
+          spanPeriods
+        );
+        if (splitSlots && splitSlots.length > 0) {
+          const totalCredits = parseCourseCredits(course.credits);
+          const stamp = Date.now().toString(36);
+          let allocated = 0;
+          const splitParts: PlannedCourse[] = splitSlots.map((seg, idx) => {
+            const isLast = idx === splitSlots.length - 1;
+            const partCredits = isLast
+              ? Math.round((totalCredits - allocated) * 100) / 100
+              : Math.round(
+                  totalCredits * (seg.spanQuarters / spanQuarters) * 100
+                ) / 100;
+            allocated += partCredits;
+            return {
+              id: `${courseKey}-${grade}-split${idx + 1}-${stamp}`,
+              courseKey,
+              courseid: course.courseid,
+              coursename: course.coursename,
+              credits: partCredits,
+              grade,
+              startQuarter: seg.startQuarter,
+              spanQuarters: seg.spanQuarters,
+              startPeriod: seg.startPeriod,
+              spanPeriods,
+              format: course.format,
+              length: course.length,
+              primaryTag: pickPrimaryTag(course.tags),
+            };
+          });
+
+          commitPlan((prev) => ({
+            ...prev,
+            items: [...prev.items, ...splitParts],
+          }));
+          return { ok: true };
+        }
+
         return {
           ok: false,
           reason: `No open ${spanPeriods}-period × ${spanQuarters}-quarter slot left in Grade ${grade}.`,
@@ -457,6 +551,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         startPeriod: number;
         spanQuarters?: 1 | 2 | 3 | 4;
         spanPeriods?: 1 | 2 | 3 | 4;
+        credits?: number;
       }
     ): { ok: boolean; reason?: string } => {
       const existing = plan.items.find((i) => i.id === itemId);
@@ -464,6 +559,12 @@ export const useFourYearPlan = (uid?: string | null) => {
 
       const nextSpanPeriods = next.spanPeriods ?? existing.spanPeriods;
       const snappedPeriod = snapStartPeriod(next.startPeriod, nextSpanPeriods);
+      const nextCredits =
+        next.credits !== undefined &&
+        Number.isFinite(next.credits) &&
+        next.credits >= 0
+          ? Math.round(next.credits * 100) / 100
+          : existing.credits;
       const candidate: PlannedCourse = {
         ...existing,
         grade: next.grade,
@@ -471,6 +572,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         startPeriod: snappedPeriod,
         spanQuarters: next.spanQuarters ?? existing.spanQuarters,
         spanPeriods: nextSpanPeriods,
+        credits: nextCredits,
       };
 
       if (hasSlotConflict(plan.items, candidate, itemId)) {
@@ -511,7 +613,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const setNotes = useCallback(
     (notes: string) => {
-      commitPlan((prev) => ({ ...prev, notes }));
+      commitPlan((prev) => ({ ...prev, notes }), false);
     },
     [commitPlan]
   );
@@ -536,12 +638,101 @@ export const useFourYearPlan = (uid?: string | null) => {
     [commitPlan, plan.items]
   );
 
+  const mergeCourseInPlan = useCallback(
+    (itemId: string): { ok: boolean; reason?: string } => {
+      const existing = plan.items.find((i) => i.id === itemId);
+      if (!existing) return { ok: false, reason: 'Course not found.' };
+      const partner = findMergePartner(plan.items, existing);
+      if (!partner) {
+        return {
+          ok: false,
+          reason: 'No adjacent matching course block to merge with.',
+        };
+      }
+      const startQuarter = Math.min(
+        existing.startQuarter,
+        partner.startQuarter
+      ) as Quarter;
+      const spanQuarters = (existing.spanQuarters + partner.spanQuarters) as
+        | 1
+        | 2
+        | 3
+        | 4;
+      const credits =
+        Math.round((existing.credits + partner.credits) * 100) / 100;
+      const merged: PlannedCourse = {
+        ...existing,
+        startQuarter,
+        spanQuarters,
+        credits,
+      };
+      commitPlan((prev) => ({
+        ...prev,
+        items: prev.items
+          .filter((i) => i.id !== partner.id)
+          .map((i) => (i.id === existing.id ? merged : i)),
+      }));
+      return { ok: true };
+    },
+    [commitPlan, plan.items]
+  );
+
+  const updateCustomCourseDetails = useCallback(
+    (
+      itemId: string,
+      details: {
+        coursename: string;
+        courseid: string;
+        credits: number;
+        primaryTag?: string;
+      }
+    ): { ok: boolean; reason?: string } => {
+      const existing = plan.items.find((i) => i.id === itemId);
+      if (!existing) return { ok: false, reason: 'Course not found.' };
+      const nextCredits =
+        Number.isFinite(details.credits) && details.credits >= 0
+          ? Math.round(details.credits * 100) / 100
+          : existing.credits;
+      commitPlan((prev) => ({
+        ...prev,
+        items: prev.items.map((item) => {
+          if (item.id === itemId) {
+            return {
+              ...item,
+              coursename: details.coursename,
+              courseid: details.courseid,
+              credits: nextCredits,
+              primaryTag: details.primaryTag,
+            };
+          }
+          if (item.courseKey === existing.courseKey) {
+            return {
+              ...item,
+              coursename: details.coursename,
+              courseid: details.courseid,
+              primaryTag: details.primaryTag,
+            };
+          }
+          return item;
+        }),
+      }));
+      return { ok: true };
+    },
+    [commitPlan, plan.items]
+  );
+
   return {
     plan,
     syncStatus,
+    canUndo,
+    canRedo,
+    undoPlan,
+    redoPlan,
     addCourseToPlan,
     moveCourseInPlan,
     splitCourseInPlan,
+    mergeCourseInPlan,
+    updateCustomCourseDetails,
     removeCourseFromPlan,
     clearGrade,
     setNotes,

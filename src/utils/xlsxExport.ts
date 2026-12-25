@@ -310,12 +310,11 @@ interface CellSpec {
 }
 
 const buildCourseRuns = (item: PlannedCourse): RichRun[] => {
-  const mode = item.spanPeriods >= 2 ? 'Block' : 'Skinny';
   const palette = getCoursePalette(item.primaryTag);
   return [
     { text: item.coursename, bold: true, size: 10, color: palette.ink },
     {
-      text: `\n${item.courseid} · ${item.credits} cr · ${mode}`,
+      text: `\n${item.courseid} · ${item.credits} cr`,
       bold: false,
       size: 9,
       color: palette.ink,
