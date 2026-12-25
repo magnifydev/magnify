@@ -1,162 +1,259 @@
 import './App.css';
 import {
-  ClearFilter,
+  ActiveView,
+  BackToTop,
   ContactForm,
-  Course,
-  FloatingActionable,
+  CourseEditorDrawer,
+  CourseGrid,
+  ErrorBoundary,
+  InfoView,
   Loader,
-  MobileNavigation,
-  Navigation,
+  Nav,
+  PdfViewer,
+  PlannerView,
+  SortMode,
   TagBar,
+  Toast,
   TopBar,
+  UpdateCatalogDrawer,
 } from './components';
-import { auth, db, provider } from './config';
-import { TAGS } from './data';
-import localCourseData from './data/coursedata.json';
-import { CourseDataType, CourseType } from './types';
-import { getCookieValue, getWidth } from './utils';
-import firebase from 'firebase/compat/app';
-import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useAppConfig,
+  useAuth,
+  useColumnCount,
+  useCourses,
+  useFourYearPlan,
+  useToast,
+} from './hooks';
+import { CourseEntry, CourseType } from './types';
+import {
+  normalizeQuery,
+  scoreCourseSearch,
+  scrollToCourseHash,
+  scrollToTop,
+} from './utils';
+import {
+  FC,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
-const COURSE_ID_REGEX = /[A-Z]{3}[0-9]{3}/g;
-const COURSE_ID_REGEX_SINGLE = /[A-Z]{3}[0-9]{3}/;
+const App: FC = () => {
+  const { toast, showToast, dismissToast } = useToast();
+  const { user, authLevel, authReady, toggleSignIn } = useAuth(showToast);
+  const { config: appConfig, tagIdToValue, updateAppConfig } = useAppConfig();
+  const {
+    courseData,
+    entries,
+    idToEntry,
+    isLoading,
+    updateCourse,
+    createCourse,
+    deleteCourse,
+    publishCatalog,
+    listBackups,
+    restoreBackup,
+  } = useCourses();
+  const {
+    plan,
+    syncStatus,
+    addCourseToPlan,
+    moveCourseInPlan,
+    splitCourseInPlan,
+    removeCourseFromPlan,
+    clearGrade,
+    setNotes,
+  } = useFourYearPlan(user?.uid);
+  const numColumns = useColumnCount();
 
-const getNumColumns = (width: number): number => {
-  if (width > 1400) return 4;
-  if (width > 1100) return 3;
-  if (width > 800) return 2;
-  return 1;
-};
-
-const App: FC = (): JSX.Element => {
-  const [courseData, setCourseData] = useState<CourseDataType | null>(null);
-  const [user, setUser] = useState<firebase.User | null>(() => {
-    const cookie = getCookieValue('user');
-    if (!cookie) return null;
-    try {
-      return JSON.parse(cookie);
-    } catch {
-      return null;
+  const [activeView, setActiveView] = useState<ActiveView>(() => {
+    if (typeof window === 'undefined') return 'courses';
+    if (window.location.hash) return 'courses';
+    const saved = window.sessionStorage.getItem('magnify_active_view');
+    if (
+      saved === 'courses' ||
+      saved === 'planner' ||
+      saved === 'pdf' ||
+      saved === 'manage' ||
+      saved === 'info'
+    ) {
+      return saved;
     }
+    return 'courses';
   });
-  const [authLevel, setAuthLevel] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTags, setActiveTags] = useState<string[]>([]);
-  const [windowWidth, setWindowWidth] = useState(getWidth());
+  const [sortMode, setSortMode] = useState<SortMode>('name');
+  const [isContactOpen, setIsContactOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<CourseEntry | null>(null);
+  const [isCreatingCourse, setIsCreatingCourse] = useState(false);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+  const pendingHashRef = useRef<string | null>(null);
 
-  // Fetch course data from Firebase, fall back to local data
-  useEffect(() => {
-    db.ref()
-      .get()
-      .then((snapshot) => {
-        setCourseData(
-          snapshot.exists() ? snapshot.val().courses : localCourseData
-        );
-      })
-      .catch(() => setCourseData(localCourseData));
-  }, []);
+  const deferredSearch = useDeferredValue(searchQuery);
 
-  // Fetch auth level for the signed-in user
-  useEffect(() => {
-    if (!user) return;
-    db.ref()
-      .get()
-      .then((snapshot) => {
-        if (!snapshot.exists()) return;
-        const users: { [key: string]: { email: string; level: number } } =
-          snapshot.val().users;
-        Object.values(users).forEach(({ email, level }) => {
-          if (user.email === email) setAuthLevel(level);
-        });
-      });
-  }, [user]);
-
-  // Window resize listener for responsive column layout
-  useEffect(() => {
-    const handleResize = () => setWindowWidth(getWidth());
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Scroll listener: show/hide desktop back-to-top button and mobile nav
-  useEffect(() => {
-    let prevScrollPos = window.scrollY;
-    const handleScroll = () => {
-      const topButton = document.getElementById('to-top');
-      if (topButton) {
-        const visible = window.scrollY >= 80 && windowWidth >= 525;
-        topButton.style.visibility = visible ? 'visible' : 'hidden';
-        topButton.style.opacity = visible ? '1' : '0';
-      }
-      if (windowWidth < 525) {
-        const nav = document.getElementById('mobile-nav');
-        if (nav) {
-          nav.style.bottom =
-            window.scrollY < prevScrollPos ? '0' : `-${nav.offsetHeight}px`;
-        }
-      }
-      prevScrollPos = window.scrollY;
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [windowWidth]);
-
-  // Re-trigger hash jump after initial course data loads
-  // (React rendering can interfere with native hash navigation)
-  useEffect(() => {
-    const jumpId = window.location.hash;
-    window.location.hash = '';
-    window.location.hash = jumpId;
-  }, []);
-
-  const courseIDtoNameMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const courseName in courseData) {
-      courseData![courseName].courseid.match(COURSE_ID_REGEX)?.forEach((id) => {
-        map.set(id, courseName);
-      });
+  const triggerHighlight = useCallback((id: string, autoClear = false) => {
+    setHighlightedId(id);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
     }
-    return map;
-  }, [courseData]);
+    if (autoClear) {
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlightedId(null);
+        highlightTimerRef.current = null;
+      }, 2800);
+    }
+  }, []);
 
-  const courseIDtoCourse = useCallback(
-    (courseID: string): CourseType => {
-      const id = courseID.match(COURSE_ID_REGEX_SINGLE)?.[0] ?? '';
-      return (
-        courseData?.[courseIDtoNameMap.get(id) ?? ''] ??
-        ('' as unknown as CourseType)
+  const clearHighlightAndHash = useCallback(() => {
+    setHighlightedId(null);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+    if (window.location.hash) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
       );
-    },
-    [courseData, courseIDtoNameMap]
-  );
+    }
+  }, []);
 
-  const filteredCourseItems = useMemo(() => {
-    if (!courseData) return [];
-    const key = encodeURIComponent(
-      searchQuery.toLowerCase().replaceAll(' ', '-')
-    ).replace(/\./g, '%2E');
-    return Object.keys(courseData)
-      .filter((name) => {
-        const matchesSearch = name.search(key) !== -1;
-        const matchesTags =
-          activeTags.length === 0 ||
-          activeTags.some((tag) =>
-            courseData[name].tags?.includes(
-              TAGS[TAGS.findIndex((t) => t.id === tag)].label
-            )
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('magnify_active_view', activeView);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    if (authReady && activeView === 'manage' && authLevel !== 5) {
+      setActiveView('courses');
+    }
+  }, [activeView, authLevel, authReady]);
+
+  useEffect(() => {
+    if (!highlightedId) return;
+    const handleDocumentClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest('.course-card--highlighted')) return;
+      clearHighlightAndHash();
+    };
+    document.addEventListener('click', handleDocumentClick);
+    return () => document.removeEventListener('click', handleDocumentClick);
+  }, [highlightedId, clearHighlightAndHash]);
+
+  useEffect(() => {
+    const cancelPending = () => {
+      pendingHashRef.current = null;
+    };
+
+    const alignToHash = (rawHash: string, behavior: ScrollBehavior) => {
+      if (!rawHash || rawHash === '#') return;
+      const decoded = decodeURIComponent(rawHash.slice(1));
+      setActiveView('courses');
+      triggerHighlight(decoded);
+      window.requestAnimationFrame(() => scrollToCourseHash(rawHash, behavior));
+    };
+
+    const initialHash = window.location.hash;
+    if (initialHash && initialHash !== '#') {
+      // Prevent browser scroll restoration from fighting hash alignment
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      pendingHashRef.current = initialHash;
+    }
+
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      pendingHashRef.current = null;
+      alignToHash(hash, 'smooth');
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('wheel', cancelPending, { passive: true });
+    window.addEventListener('touchstart', cancelPending, { passive: true });
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('wheel', cancelPending);
+      window.removeEventListener('touchstart', cancelPending);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, [triggerHighlight]);
+
+  // Scroll to initial #hash after catalog data loads
+  useEffect(() => {
+    if (isLoading) return;
+    const hash = pendingHashRef.current;
+    if (!hash) return;
+    pendingHashRef.current = null;
+    const decoded = decodeURIComponent(hash.slice(1));
+    setActiveView('courses');
+    triggerHighlight(decoded);
+    window.requestAnimationFrame(() => scrollToCourseHash(hash, 'auto'));
+  }, [isLoading, triggerHighlight]);
+
+  const filteredEntries = useMemo(() => {
+    const query = normalizeQuery(deferredSearch);
+    const activeValues = activeTags
+      .map((id) => tagIdToValue[id])
+      .filter(Boolean);
+
+    const tagFiltered =
+      activeValues.length === 0
+        ? entries
+        : entries.filter((entry) =>
+            activeValues.some((value) => entry.tagSet.has(value))
           );
-        return matchesSearch && matchesTags;
-      })
-      .map((name) => (
-        <Course
-          key={name}
-          authLevel={authLevel}
-          course={courseData[name]}
-          jumpId={courseData[name].courseid}
-          courseIDtoCourse={courseIDtoCourse}
-        />
-      ));
-  }, [courseData, searchQuery, activeTags, authLevel, courseIDtoCourse]);
+
+    if (!query) {
+      if (sortMode === 'id') {
+        return [...tagFiltered].sort((a, b) =>
+          a.primaryId.localeCompare(b.primaryId)
+        );
+      }
+      return tagFiltered;
+    }
+
+    const scored: Array<{ entry: typeof entries[number]; score: number }> = [];
+    for (let i = 0; i < tagFiltered.length; i++) {
+      const entry = tagFiltered[i];
+      const score = scoreCourseSearch(entry.searchDoc, query);
+      if (score > 0) scored.push({ entry, score });
+    }
+
+    if (sortMode === 'id') {
+      return scored
+        .sort((a, b) => a.entry.primaryId.localeCompare(b.entry.primaryId))
+        .map((s) => s.entry);
+    }
+
+    return scored
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          a.entry.course.coursename.localeCompare(b.entry.course.coursename)
+      )
+      .map((s) => s.entry);
+  }, [entries, deferredSearch, activeTags, sortMode, tagIdToValue]);
+
+  const isFiltered = searchQuery.trim().length > 0 || activeTags.length > 0;
+
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+    if (query.trim().length > 0) setActiveView('courses');
+  }, []);
 
   const handleTagToggle = useCallback((id: string) => {
     setActiveTags((prev) =>
@@ -164,97 +261,215 @@ const App: FC = (): JSX.Element => {
     );
   }, []);
 
+  const handleClearTags = useCallback(() => setActiveTags([]), []);
+
   const handleClearFilters = useCallback(() => {
     setSearchQuery('');
     setActiveTags([]);
   }, []);
 
-  const handleSignIn = useCallback(() => {
-    if (user) {
-      auth.signOut().then(() => {
-        setUser(null);
-        setAuthLevel(0);
-        document.cookie =
-          'user=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-      });
-    } else {
-      auth.signInWithPopup(provider).then((result) => {
-        const signedInUser = result.user;
-        if (!signedInUser) return;
-        setUser(signedInUser);
-        document.cookie = `user=${JSON.stringify(signedInUser)}`;
-      });
-    }
-  }, [user]);
-
-  const handleContactModalOpen = useCallback(() => {
-    const contactModal = document.getElementById(
-      'contact-modal'
-    ) as HTMLDialogElement;
-    contactModal?.parentElement?.classList.remove('hide');
-    contactModal?.showModal();
-  }, []);
-
-  const numColumns = getNumColumns(windowWidth);
-
-  const classItems = useMemo(() => {
-    const items =
-      filteredCourseItems.length > 0
-        ? filteredCourseItems
-        : [<ClearFilter key="clear" onClearFilters={handleClearFilters} />];
-    const flexParents = Array.from({ length: numColumns }, (_, i) => (
-      <div key={i} className="flex-parent">
-        {items.filter((_, j) => j % numColumns === i)}
-      </div>
-    ));
-    return <div className="parent">{flexParents}</div>;
-  }, [filteredCourseItems, numColumns, handleClearFilters]);
-
-  const userElement: JSX.Element = user?.photoURL ? (
-    <div className="user">
-      <img id="user-img" src={user.photoURL} alt="User profile" />
-    </div>
-  ) : (
-    <div className="hide" />
+  const handleSelectView = useCallback(
+    (view: ActiveView) => {
+      if (view !== 'courses') {
+        clearHighlightAndHash();
+      }
+      setActiveView(view);
+      scrollToTop();
+    },
+    [clearHighlightAndHash]
   );
 
-  if (!courseData) {
-    return <Loader />;
-  }
+  const handleOpenContact = useCallback(() => setIsContactOpen(true), []);
+  const handleCloseContact = useCallback(() => setIsContactOpen(false), []);
+  const handleEditCourse = useCallback((entry: CourseEntry) => {
+    setIsCreatingCourse(false);
+    setEditingEntry(entry);
+  }, []);
+  const handleAddCourse = useCallback(() => {
+    setEditingEntry(null);
+    setIsCreatingCourse(true);
+  }, []);
+  const handleCloseEditor = useCallback(() => {
+    setEditingEntry(null);
+    setIsCreatingCourse(false);
+  }, []);
+
+  const handleSaveCourse = useCallback(
+    async (courseKey: string, updatedCourse: CourseType) => {
+      await updateCourse(courseKey, updatedCourse);
+      const id = updatedCourse.courseid.match(/[A-Z]{3}[0-9]{3}/)?.[0];
+      if (id) triggerHighlight(id, true);
+    },
+    [triggerHighlight, updateCourse]
+  );
+
+  const handleCreateCourse = useCallback(
+    async (newCourse: CourseType) => {
+      const key = await createCourse(newCourse);
+      const id = newCourse.courseid.match(/[A-Z]{3}[0-9]{3}/)?.[0];
+      if (id) triggerHighlight(id, true);
+      return key;
+    },
+    [createCourse, triggerHighlight]
+  );
+
+  const handleJumpToCourseFromPlanner = useCallback(
+    (courseId: string) => {
+      const primaryId = courseId.match(/[A-Z]{3}[0-9]{3}/)?.[0] || courseId;
+      setActiveView('courses');
+      setSearchQuery('');
+      setActiveTags([]);
+      window.history.replaceState(
+        null,
+        '',
+        `#${encodeURIComponent(primaryId)}`
+      );
+      window.setTimeout(() => {
+        scrollToCourseHash(`#${encodeURIComponent(primaryId)}`, 'smooth');
+        triggerHighlight(primaryId, true);
+      }, 60);
+    },
+    [triggerHighlight]
+  );
 
   return (
-    <div className="App">
-      <ContactForm />
-      <div className="container">
-        <Navigation authLevel={authLevel} />
-      </div>
-      <div className="main">
-        <TopBar
-          user={user}
-          userElement={userElement}
-          searchQuery={searchQuery}
-          onSearch={setSearchQuery}
-          onSignIn={handleSignIn}
+    <ErrorBoundary>
+      <div className="app-shell">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
+
+        <Nav
+          activeView={activeView}
+          authLevel={authLevel}
+          onSelectView={handleSelectView}
+          onOpenContact={handleOpenContact}
         />
-        <TagBar
-          activeTags={activeTags}
-          onTagToggle={handleTagToggle}
-          onClearTags={handleClearFilters}
+
+        <main id="main-content" className="app-main" tabIndex={-1}>
+          <TopBar
+            user={user}
+            schoolYear={appConfig.schoolYear}
+            searchQuery={searchQuery}
+            onSearch={handleSearch}
+            onSignIn={toggleSignIn}
+            onLogoClick={() => handleSelectView('courses')}
+          />
+
+          <div className="app-content">
+            {activeView === 'pdf' ? (
+              <PdfViewer
+                pdfUrl={appConfig.programOfStudiesPDF}
+                schoolYear={appConfig.schoolYear}
+              />
+            ) : isLoading ? (
+              <Loader
+                label={
+                  activeView === 'planner'
+                    ? 'Loading planner…'
+                    : activeView === 'manage'
+                    ? 'Loading Catalog Studio…'
+                    : activeView === 'info'
+                    ? 'Loading info…'
+                    : 'Loading courses…'
+                }
+              />
+            ) : activeView === 'courses' ? (
+              <>
+                <TagBar
+                  tags={appConfig.tags}
+                  activeTags={activeTags}
+                  totalCount={entries.length}
+                  visibleCount={filteredEntries.length}
+                  isFiltered={isFiltered}
+                  sortMode={sortMode}
+                  onSortChange={setSortMode}
+                  onTagToggle={handleTagToggle}
+                  onClearTags={handleClearTags}
+                  onClearAll={handleClearFilters}
+                />
+
+                <CourseGrid
+                  items={filteredEntries}
+                  numColumns={numColumns}
+                  authLevel={authLevel}
+                  idToEntry={idToEntry}
+                  highlightedId={highlightedId}
+                  onEditCourse={handleEditCourse}
+                  onHighlightCourse={triggerHighlight}
+                  onNotify={showToast}
+                  onClearFilters={handleClearFilters}
+                />
+              </>
+            ) : activeView === 'planner' ? (
+              <PlannerView
+                entries={entries}
+                tags={appConfig.tags}
+                plan={plan}
+                syncStatus={syncStatus}
+                isSignedIn={Boolean(user)}
+                ownerName={user?.displayName || undefined}
+                onAddCourse={addCourseToPlan}
+                onMoveCourse={moveCourseInPlan}
+                onSplitCourse={splitCourseInPlan}
+                onRemoveCourse={removeCourseFromPlan}
+                onClearGrade={clearGrade}
+                onChangeNotes={setNotes}
+                onJumpToCourse={handleJumpToCourseFromPlanner}
+                onSignIn={toggleSignIn}
+                onNotify={showToast}
+              />
+            ) : activeView === 'manage' && authLevel === 5 ? (
+              <UpdateCatalogDrawer
+                onClose={() => handleSelectView('courses')}
+                currentCourses={courseData ?? {}}
+                appConfig={appConfig}
+                userEmail={user?.email ?? ''}
+                userUid={user?.uid ?? ''}
+                onAddCourse={handleAddCourse}
+                onEditCourse={handleEditCourse}
+                onDeleteCourse={deleteCourse}
+                onPublishCatalog={publishCatalog}
+                onUpdateAppConfig={updateAppConfig}
+                onListBackups={listBackups}
+                onRestoreBackup={restoreBackup}
+                onNotify={showToast}
+              />
+            ) : (
+              <InfoView
+                courseData={courseData ?? {}}
+                schoolYear={appConfig.schoolYear}
+                pdfUrl={appConfig.programOfStudiesPDF}
+                tagCount={appConfig.tags.length}
+                onBrowseCourses={() => handleSelectView('courses')}
+                onOpenContact={handleOpenContact}
+              />
+            )}
+          </div>
+        </main>
+
+        <BackToTop />
+
+        <ContactForm
+          isOpen={isContactOpen}
+          onClose={handleCloseContact}
+          onNotify={showToast}
         />
-        <div
-          id="course-container"
-          style={
-            filteredCourseItems.length === 0
-              ? { display: 'flex', justifyContent: 'center' }
-              : undefined
-          }
-        >
-          {classItems}
-        </div>
+
+        <CourseEditorDrawer
+          entry={editingEntry}
+          tags={appConfig.tags}
+          isCreating={isCreatingCourse}
+          onClose={handleCloseEditor}
+          onSave={handleSaveCourse}
+          onCreate={handleCreateCourse}
+          onDelete={deleteCourse}
+          onNotify={showToast}
+        />
+
+        <Toast toast={toast} onDismiss={dismissToast} />
       </div>
-      <FloatingActionable handleContactModalOpen={handleContactModalOpen} />
-      <MobileNavigation handleContactModalOpen={handleContactModalOpen} />
-    </div>
+    </ErrorBoundary>
   );
 };
 

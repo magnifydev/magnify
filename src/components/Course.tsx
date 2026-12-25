@@ -1,335 +1,292 @@
-import '../App.css';
-import { db } from '../config';
-import { CourseType } from '../types';
-import { FC, useCallback, useRef, useState, useMemo } from 'react';
+import { CourseEntry, CourseType } from '../types';
+import { extractCourseIds, isEmptyFieldValue } from '../utils';
+import { CheckIcon, ChevronDownIcon, EditIcon, LinkIcon } from './Icons';
+import {
+  FC,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 interface CourseProps {
+  courseKey: string;
   course: CourseType;
   authLevel: number;
   jumpId: string;
-  courseIDtoCourse: (id: string) => CourseType;
+  idToEntry: Map<string, CourseEntry>;
+  onEditCourse: (entry: CourseEntry) => void;
+  onHighlightCourse?: (id: string) => void;
+  onNotify: (message: string, isError?: boolean) => void;
+  isNested?: boolean;
+  isHighlighted?: boolean;
 }
 
-export const Course: FC<CourseProps> = ({
+const CourseComponent: FC<CourseProps> = ({
+  courseKey,
   course,
   authLevel,
   jumpId,
-  courseIDtoCourse,
-}): JSX.Element => {
-  const [isEditing, setIsEditing] = useState(false);
+  idToEntry,
+  onEditCourse,
+  onHighlightCourse,
+  onNotify,
+  isNested = false,
+  isHighlighted = false,
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
-  const credits = useRef<HTMLParagraphElement>(null);
-  const length = useRef<HTMLParagraphElement>(null);
-  const format = useRef<HTMLParagraphElement>(null);
-  const courseid = useRef<HTMLParagraphElement>(null);
-  const gradelevels = useRef<HTMLParagraphElement>(null);
-  const prerequisites = useRef<HTMLParagraphElement>(null);
-  const fees = useRef<HTMLParagraphElement>(null);
-  const corequisite = useRef<HTMLParagraphElement>(null);
-  const subsequent = useRef<HTMLParagraphElement>(null);
-  const considerations = useRef<HTMLParagraphElement>(null);
-  const description = useRef<HTMLParagraphElement>(null);
-  const courses = useRef<HTMLParagraphElement>(null);
-
-  const refs = useMemo(
-    () => ({
-      credits,
-      length,
-      format,
-      courseid,
-      gradelevels,
-      prerequisites,
-      fees,
-      corequisite,
-      subsequent,
-      considerations,
-      description,
-      courses,
-    }),
-    [
-      credits,
-      length,
-      format,
-      courseid,
-      gradelevels,
-      prerequisites,
-      fees,
-      corequisite,
-      subsequent,
-      considerations,
-      description,
-      courses,
-    ]
-  );
-
-  const handleDescriptionCollapse = useCallback(
-    (btn: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-      btn.currentTarget.classList.toggle('active');
-      const content = btn.currentTarget.nextElementSibling as HTMLElement;
-      if (content.style.maxHeight) {
-        btn.currentTarget.innerHTML = 'See More';
-        content.style.removeProperty('max-height');
-      } else {
-        btn.currentTarget.innerHTML = 'See Less';
-        content.style.maxHeight = `${content.scrollHeight}px`;
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
       }
-    },
-    []
+    };
+  }, []);
+
+  const allCourseIds = useMemo(
+    () => extractCourseIds(course.courseid),
+    [course.courseid]
   );
 
-  const handleCourseEditToggle = useCallback(
-    (btn: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-      btn.currentTarget.classList.toggle('hide');
-      setIsEditing(true);
-    },
-    []
-  );
+  const nestedEntries = useMemo(() => {
+    if (isNested || !course.courses) return [];
+    const ids = extractCourseIds(course.courses);
+    const seen = new Set<string>([courseKey]);
+    const results: Array<{ id: string; entry: CourseEntry }> = [];
+    for (const id of ids) {
+      const entry = idToEntry.get(id);
+      if (entry && !seen.has(entry.key)) {
+        seen.add(entry.key);
+        results.push({ id, entry });
+      }
+    }
+    return results;
+  }, [course.courses, courseKey, idToEntry, isNested]);
 
-  const handleCourseEditCancel = useCallback(() => setIsEditing(false), []);
+  const handleCopyLink = useCallback(() => {
+    const hash = `#${encodeURIComponent(jumpId)}`;
+    const url = `${window.location.origin}${window.location.pathname}${hash}`;
+    window.history.replaceState(null, '', hash);
+    onHighlightCourse?.(jumpId);
 
-  const handleCourseEditSubmit = useCallback(() => {
-    const loopName = course.coursename.toLowerCase().replaceAll(' ', '-');
-
-    const isValidKey = (key: string): key is keyof typeof refs => {
-      return key in refs;
+    const onSuccess = () => {
+      setCopied(true);
+      onNotify(`Copied link to ${course.coursename}`);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
     };
 
-    const overwriteCourse = Object.fromEntries(
-      Object.keys(course)
-        .filter(isValidKey)
-        .map((key) => {
-          if (key === 'description') {
-            const textContent = refs[key].current?.childNodes[0].textContent;
-            return [key, textContent ? textContent : course[key]];
-          } else {
-            const textContent =
-              refs[key].current?.childNodes[1].textContent?.trim();
-            return [key, textContent ? textContent : course[key]];
-          }
-        })
-    );
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(url)
+        .then(onSuccess)
+        .catch(() => onNotify('Could not copy link', true));
+    } else {
+      onNotify('Link updated in address bar');
+    }
+  }, [course.coursename, jumpId, onHighlightCourse, onNotify]);
 
-    db.ref('courses').update({
-      [loopName]: { ...course, ...overwriteCourse },
-    });
+  const handleEditClick = useCallback(() => {
+    onEditCourse({ key: courseKey, course });
+  }, [course, courseKey, onEditCourse]);
 
-    // Exit the edit menu
-    setIsEditing(false);
-  }, [course, refs]);
-
-  const handleJumpIdButton = useCallback(() => {
-    window.location.hash = jumpId;
-    navigator.clipboard.writeText(window.location.href);
-  }, [jumpId]);
+  const prerequisites = !isEmptyFieldValue(course.prerequisites)
+    ? course.prerequisites
+    : undefined;
+  const corequisite = !isEmptyFieldValue(course.corequisite)
+    ? course.corequisite
+    : undefined;
+  const subsequent = !isEmptyFieldValue(course.subsequent)
+    ? course.subsequent
+    : undefined;
+  const fees = !isEmptyFieldValue(course.fees) ? course.fees : undefined;
+  const considerations = !isEmptyFieldValue(course.considerations)
+    ? course.considerations
+    : undefined;
 
   const isVenture = course.coursename.includes('Venture');
-
-  const Style = {
-    gridRow: `span ${
-      course.courses?.match(/[A-Z][A-Z][A-Z][0-9][0-9][0-9]/gm)?.length ?? 1
-    }`,
-    backgroundColor: isVenture ? 'var(--primary-light)' : '',
-  };
+  const cardClass = [
+    'course-card',
+    isVenture ? 'course-card--venture' : '',
+    isNested ? 'course-card--nested' : '',
+    isHighlighted ? 'course-card--highlighted' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div
-      suppressContentEditableWarning
-      className="Course"
-      id={jumpId}
-      style={Style}
+    <article
+      className={cardClass}
+      id={isNested ? undefined : jumpId}
+      data-course-ids={allCourseIds.join(' ')}
     >
-      <h1 className="course-title">{course.coursename}</h1>
-      <br />
-      <p
-        suppressContentEditableWarning
-        contentEditable={isEditing}
-        ref={refs.credits}
-        className="course-description"
-      >
-        <b contentEditable={false}>Credits: </b>
-        {course.credits}
-      </p>
-      <p
-        suppressContentEditableWarning
-        contentEditable={isEditing}
-        ref={refs.length}
-        className="course-description"
-      >
-        <b contentEditable={false}>Length: </b>
-        {course.length}
-      </p>
-      <p
-        suppressContentEditableWarning
-        contentEditable={isEditing}
-        ref={refs.format}
-        className="course-description"
-      >
-        <b contentEditable={false}>Format: </b>
-        {course.format}
-      </p>
-      <p
-        suppressContentEditableWarning
-        contentEditable={isEditing}
-        ref={refs.courseid}
-        className="course-description"
-      >
-        <b contentEditable={false}>Course ID: </b>
+      <span className="course-id-badge" title={course.courseid}>
         {course.courseid}
-      </p>
-      <p
-        suppressContentEditableWarning
-        contentEditable={isEditing}
-        ref={refs.gradelevels}
-        className="course-description"
-      >
-        <b contentEditable={false}>Grade Levels: </b>
-        {course.gradelevels}
-      </p>
-      <br />
-      {course.prerequisites && (
-        <>
-          <p
-            suppressContentEditableWarning
-            contentEditable={isEditing}
-            ref={refs.prerequisites}
-            className="course-description"
-          >
-            <b contentEditable={false}>Prerequisites: </b>
-            {course.prerequisites}
-          </p>
+      </span>
 
-          <br />
-        </>
-      )}
-      {course.fees && (
-        <p
-          suppressContentEditableWarning
-          contentEditable={isEditing}
-          ref={refs.fees}
-          className="course-description"
-        >
-          <b contentEditable={false}>Fees: </b>
-          {course.fees}
-        </p>
-      )}
-      {course.corequisite && (
-        <>
-          <p
-            suppressContentEditableWarning
-            contentEditable={isEditing}
-            ref={refs.corequisite}
-            className="course-description"
+      <div className="course-card-header">
+        <h2 className="course-card-title">{course.coursename}</h2>
+
+        <div className="course-card-tools">
+          {authLevel === 5 && (
+            <button
+              type="button"
+              className="card-icon-btn"
+              onClick={handleEditClick}
+              aria-label={`Edit ${course.coursename}`}
+              title="Edit course"
+            >
+              <EditIcon />
+            </button>
+          )}
+          <button
+            type="button"
+            className={`card-icon-btn ${copied ? 'is-copied' : ''}`}
+            onClick={handleCopyLink}
+            aria-label={
+              copied
+                ? `Copied link to ${course.coursename}`
+                : `Copy link to ${course.coursename}`
+            }
+            title={copied ? 'Link copied!' : 'Copy direct link'}
           >
-            <b contentEditable={false}>Corequisites: </b>
-            {course.corequisite}
-          </p>
-          <br />
-        </>
+            {copied ? <CheckIcon /> : <LinkIcon />}
+          </button>
+        </div>
+      </div>
+
+      {course.tags && course.tags.length > 0 && (
+        <ul className="course-card-tags" aria-label="Departments">
+          {course.tags.map((tag) => (
+            <li key={tag} className="course-card-tag">
+              {tag}
+            </li>
+          ))}
+        </ul>
       )}
-      {course.subsequent && (
-        <>
-          <p
-            suppressContentEditableWarning
-            contentEditable={isEditing}
-            ref={refs.subsequent}
-            className="course-description"
-          >
-            <b contentEditable={false}>Subsequent: </b>
-            {course.subsequent}
-          </p>
-          <br />
-        </>
+
+      <dl className="course-meta">
+        <div className="course-meta-cell">
+          <dt>Credits</dt>
+          <dd>{course.credits}</dd>
+        </div>
+        <div className="course-meta-cell">
+          <dt>Length</dt>
+          <dd>{course.length}</dd>
+        </div>
+        <div className="course-meta-cell">
+          <dt>Grades</dt>
+          <dd>{course.gradelevels}</dd>
+        </div>
+        {course.format && (
+          <div className="course-meta-cell">
+            <dt>Format</dt>
+            <dd>{course.format}</dd>
+          </div>
+        )}
+        {course.grading && (
+          <div className="course-meta-cell">
+            <dt>Grading</dt>
+            <dd>{course.grading}</dd>
+          </div>
+        )}
+      </dl>
+
+      {(prerequisites ||
+        fees ||
+        corequisite ||
+        subsequent ||
+        considerations) && (
+        <dl className="course-details">
+          {prerequisites && (
+            <div className="course-detail-row">
+              <dt>Prerequisites</dt>
+              <dd>{prerequisites}</dd>
+            </div>
+          )}
+          {corequisite && (
+            <div className="course-detail-row">
+              <dt>Corequisites</dt>
+              <dd>{corequisite}</dd>
+            </div>
+          )}
+          {subsequent && (
+            <div className="course-detail-row">
+              <dt>Subsequent</dt>
+              <dd>{subsequent}</dd>
+            </div>
+          )}
+          {fees && (
+            <div className="course-detail-row">
+              <dt>Fees</dt>
+              <dd>{fees}</dd>
+            </div>
+          )}
+          {considerations && (
+            <div className="course-detail-row">
+              <dt>Considerations</dt>
+              <dd>{considerations}</dd>
+            </div>
+          )}
+        </dl>
       )}
-      {course.considerations && (
-        <>
-          <p
-            suppressContentEditableWarning
-            contentEditable={isEditing}
-            ref={refs.considerations}
-            className="course-description"
-          >
-            <b contentEditable={false}>Considerations: </b>
-            {course.considerations}
-          </p>
-          <br />
-        </>
-      )}
+
       {course.courses && (
-        <>
-          <p
-            suppressContentEditableWarning
-            contentEditable={isEditing}
-            ref={refs.courses}
-            className="course-description"
-          >
-            <b contentEditable={false}>Courses: </b>
+        <div className="course-bundled">
+          <p className="course-bundled-text">
+            <strong>Included courses: </strong>
             {course.courses}
           </p>
-          {course.courses
-            .match(/[A-Z][A-Z][A-Z][0-9][0-9][0-9]/gm)
-            ?.filter((id) => courseIDtoCourse(id))
-            .map((id) => {
-              return (
-                <>
-                  <br />
-                  <Course
-                    key={id}
-                    authLevel={authLevel}
-                    course={courseIDtoCourse(id)}
-                    jumpId={id}
-                    courseIDtoCourse={courseIDtoCourse}
-                  />
-                </>
-              );
-            })}
-          <br />
-        </>
+          {nestedEntries.length > 0 && (
+            <div className="course-nested-list">
+              {nestedEntries.map(({ id, entry }) => (
+                <Course
+                  key={`${courseKey}-${entry.key}`}
+                  courseKey={entry.key}
+                  course={entry.course}
+                  authLevel={authLevel}
+                  jumpId={id}
+                  idToEntry={idToEntry}
+                  onEditCourse={onEditCourse}
+                  onHighlightCourse={onHighlightCourse}
+                  onNotify={onNotify}
+                  isNested
+                />
+              ))}
+            </div>
+          )}
+        </div>
       )}
-      <button
-        type="button"
-        className="collapsible"
-        onClick={handleDescriptionCollapse}
-      >
-        See More
-      </button>
-      <p
-        suppressContentEditableWarning
-        contentEditable={isEditing}
-        ref={refs.description}
-        className="course-description content-collapsible"
-      >
-        {course.description}
-      </p>
-      <div className="flex-container">
-        {isEditing && (
-          <button
-            type="button"
-            onClick={handleCourseEditCancel}
-            className="button"
-          >
-            Cancel
-          </button>
-        )}
-        {isEditing && (
-          <button
-            type="button"
-            onClick={handleCourseEditSubmit}
-            className="button-primary"
-          >
-            Submit
-          </button>
-        )}
-      </div>
-      {authLevel === 5 && !isEditing && (
-        <button onClick={handleCourseEditToggle} className="edit">
-          {/* @ts-expect-error ts(2339) */}
-          <ion-icon name="create-outline" />
+
+      <div className="course-desc-block">
+        <button
+          type="button"
+          className={`desc-toggle ${isExpanded ? 'is-open' : ''}`}
+          onClick={() => setIsExpanded((prev) => !prev)}
+          aria-expanded={isExpanded}
+        >
+          <span>{isExpanded ? 'See Less' : 'See More'}</span>
+          <ChevronDownIcon className="desc-toggle-chevron" />
         </button>
-      )}
-      <button onClick={handleJumpIdButton} className="jump-id-button">
-        {/* @ts-expect-error ts(2339) */}
-        <ion-icon name="link-outline" />
-      </button>
-    </div>
+
+        <div className={`accordion ${isExpanded ? 'is-open' : ''}`}>
+          <div className="accordion-inner">
+            <p className="course-desc-text">{course.description}</p>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 };
+
+export const Course = memo(CourseComponent);

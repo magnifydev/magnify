@@ -1,5 +1,10 @@
 export const links = {
   github: 'https://github.com/magnifydev/magnify',
   programOfStudiesPDF:
-    'https://linnmark12iaus.b-cdn.net/wp-content/uploads/2023/12/2025-2026-LMHS-Program-of-Studies-FINAL11-compressed-1.pdf',
+    'https://linnmar.b-cdn.net/wp-content/uploads/2016/11/2027-2028-LMHS-Program-of-Studies-Final-Board-Approved.pdf',
+  congressionalAppChallenge:
+    'https://www.congressionalappchallenge.us/23-ia02/',
+  varunLinkedin: 'https://www.linkedin.com/in/varun-a-pradeep/',
+  erichLinkedin: 'https://www.linkedin.com/in/erich-nguyen/',
+  schoolYear: '2027-2028',
 };

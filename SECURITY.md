@@ -6,8 +6,8 @@ Security is very important to Magnify. This file informs you about our policy.
 
 | Version         | Supported          |
 | --------------- | ------------------ |
-| 2025-2026.x.x   | :white_check_mark: |
-| < 2025-2026.x.x | :x:                |
+| 2027-2028.x.x   | :white_check_mark: |
+| < 2027-2028.x.x | :x:                |
 
 ## Reporting a Vulnerability
 

@@ -1,0 +1,461 @@
+import {
+  CourseType,
+  FourYearPlan,
+  GRADE_YEARS,
+  GradeYear,
+  isSpecialPeriod,
+  PERIOD_COUNT,
+  PERIOD_EARLY,
+  PERIOD_FLEX_AM,
+  PERIOD_FLEX_PM,
+  PlannedCourse,
+  Quarter,
+} from '../types';
+
+export interface DeptPalette {
+  bg: string;
+  border: string;
+  ink: string;
+}
+
+const DEFAULT_PALETTE: DeptPalette = {
+  bg: '#f5f5f5',
+  border: '#d6d6d6',
+  ink: '#252525',
+};
+
+/**
+ * Department color palettes for course blocks in the planner and .xlsx export.
+ */
+export const DEPT_PALETTES: Readonly<Record<string, DeptPalette>> = {
+  English: { bg: '#edf5ff', border: '#9cc2f5', ink: '#173b6e' },
+  Math: { bg: '#fff0f2', border: '#e8a2ad', ink: '#6e1a27' },
+  Science: { bg: '#edf9f0', border: '#97d4a8', ink: '#164b27' },
+  'Social Studies': { bg: '#fff8e6', border: '#e7c572', ink: '#5c4106' },
+  'Foreign Language': { bg: '#fff2e8', border: '#eab38a', ink: '#63300d' },
+  Art: { bg: '#f7f0ff', border: '#c5a5ee', ink: '#3d1c6e' },
+  Music: { bg: '#fdf0f8', border: '#e3a6cb', ink: '#661a4b' },
+  'Health/PE': { bg: '#ecfafa', border: '#8fd2d2', ink: '#14494a' },
+  Agriculture: { bg: '#f1f8e9', border: '#aed08a', ink: '#2d4a11' },
+  Business: { bg: '#fef6ea', border: '#e3be88', ink: '#593b0e' },
+  'Computer Science': { bg: '#eef1ff', border: '#a3b3f0', ink: '#1f2f70' },
+  Engineering: { bg: '#eff5f8', border: '#9ec0cf', ink: '#1e3e4d' },
+  'Family Consumer Sciences': {
+    bg: '#fff3f0',
+    border: '#e5aca0',
+    ink: '#63261b',
+  },
+  'Talented and Gifted': { bg: '#f6f1fe', border: '#bea8e6', ink: '#3d2469' },
+  Venture: { bg: '#fee8e8', border: '#d98a93', ink: '#7a1220' },
+  'Advanced Placement': { bg: '#fdf0f1', border: '#d89aa1', ink: '#6f1421' },
+  PLTW: { bg: '#eef6fb', border: '#99c4e0', ink: '#17405c' },
+  Kirkwood: { bg: '#eef3ff', border: '#9db4ec', ink: '#1d346b' },
+};
+
+export const getCoursePalette = (primaryTag?: string): DeptPalette =>
+  (primaryTag && DEPT_PALETTES[primaryTag]) || DEFAULT_PALETTE;
+
+export const pickPrimaryTag = (tags?: string[]): string | undefined => {
+  if (!tags || tags.length === 0) return undefined;
+  // Prefer a concrete department tag over secondary badges like AP/PLTW/Kirkwood
+  const secondary = new Set(['Advanced Placement', 'PLTW', 'Kirkwood']);
+  return tags.find((t) => !secondary.has(t)) ?? tags[0];
+};
+
+/**
+ * Extracts numeric credits from strings like "10", "2.5", or "20 (10 Bio, ...)".
+ */
+export const parseCourseCredits = (creditsStr?: string): number => {
+  if (!creditsStr) return 0;
+  const match = creditsStr.match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+};
+
+/**
+ * Returns true when a course has a different format in Semester 1 vs Semester 2
+ * (e.g. AP Calc BC: "Skinny, 1st semester Block, 2nd semester").
+ */
+export const isMixedSemesterFormat = (formatStr?: string): boolean => {
+  const lower = (formatStr ?? '').toLowerCase();
+  return (
+    lower.includes('skinny') &&
+    lower.includes('block') &&
+    lower.includes('1st') &&
+    lower.includes('2nd')
+  );
+};
+
+/**
+ * Maps Linn-Mar course length strings to quarter spans (1..4).
+ * When a course offers both Block and Skinny options (e.g. Spanish),
+ * defaults to 1 Semester (2 quarters) Block.
+ */
+export const inferSpanQuarters = (
+  lengthStr?: string,
+  formatStr?: string
+): 1 | 2 | 3 | 4 => {
+  const fmt = (formatStr ?? '').toLowerCase();
+  const isBlockOrSkinnyOption =
+    fmt.includes('block') &&
+    fmt.includes('skinny') &&
+    !isMixedSemesterFormat(formatStr);
+  if (isBlockOrSkinnyOption) return 2;
+
+  const lower = (lengthStr ?? '').toLowerCase();
+  if (lower.includes('2 semester') || lower.includes('4 quarter')) return 4;
+  if (lower.includes('full year') || lower.includes('year')) return 4;
+  if (lower.includes('3 quarter')) return 3;
+  if (lower.includes('2 quarter') || lower.includes('semester')) return 2;
+  return 1;
+};
+
+/**
+ * Maps Linn-Mar course format strings to period spans (1..4).
+ */
+export const inferSpanPeriods = (formatStr?: string): 1 | 2 | 3 | 4 => {
+  const lower = (formatStr ?? '').toLowerCase();
+  if (lower.includes('superblock') || lower.includes('2 block')) return 4;
+  if (lower.includes('block')) return 2;
+  return 1;
+};
+
+export const isFlexCourse = (formatStr?: string, lengthStr?: string): boolean =>
+  /\bflex\b/i.test(`${formatStr ?? ''} ${lengthStr ?? ''}`);
+
+export const isEarlyPeriodCourse = (
+  formatStr?: string,
+  lengthStr?: string
+): boolean =>
+  /\bearly\s*(?:period|bird)?\b|\bbefore\s*school\b|\bzero\s*hour\b|\b7:50\b/i.test(
+    `${formatStr ?? ''} ${lengthStr ?? ''}`
+  );
+
+const WORD_TO_QUARTER: Readonly<Record<string, number>> = {
+  '1': 1,
+  first: 1,
+  '2': 2,
+  second: 2,
+  '3': 3,
+  third: 3,
+  '4': 4,
+  fourth: 4,
+};
+
+const extractQuarterNumbers = (text: string): number[] => {
+  const found = new Set<number>();
+  // Matches "1st", "2nd", "3rd", "4th", "first", "second", "third", "fourth", "q1", "Q3", "quarter 2"
+  const re =
+    /\b(?:q\s*([1-4])|quarter\s*([1-4])|([1-4])(?:st|nd|rd|th)|(first|second|third|fourth))\b/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    const raw = (match[1] || match[2] || match[3] || match[4]).toLowerCase();
+    const num = WORD_TO_QUARTER[raw];
+    if (num) found.add(num);
+  }
+  return Array.from(found).sort((a, b) => a - b);
+};
+
+/**
+ * Parses non-contiguous quarter schedules from course length descriptions, e.g.:
+ * - "3 quarters (1st quarter, 3rd quarter, 4th quarter, does not meet 2nd quarter)"
+ * - "doesn't meet 2nd quarter" / "except Q2" / "1st, 3rd, and 4th quarters"
+ * → [{ startQuarter: 1, spanQuarters: 1 }, { startQuarter: 3, spanQuarters: 2 }].
+ * Returns null if the course meets in a single contiguous range.
+ */
+export const parseQuarterSegments = (
+  lengthStr?: string
+): Array<{ startQuarter: Quarter; spanQuarters: 1 | 2 | 3 | 4 }> | null => {
+  if (!lengthStr) return null;
+  const lower = lengthStr.toLowerCase();
+
+  // Check for exclusion clauses: "does not meet", "doesn't meet", "not meet", "won't meet",
+  // "except", "excluding", "skipping", "no Xth quarter"
+  const excluded = new Set<number>();
+  const exclusionRe =
+    /(?:(?:does\s+not|doesn't|do\s+not|don't|will\s+not|won't|not)\s+meet|except(?:\s+for)?|excluding|skipping|\bno\b)[^.;)]*/g;
+  const exclusionMatches = lower.match(exclusionRe);
+  if (exclusionMatches) {
+    for (const clause of exclusionMatches) {
+      for (const q of extractQuarterNumbers(clause)) {
+        excluded.add(q);
+      }
+    }
+  }
+
+  let activeQuarters: number[] = [];
+  if (excluded.size > 0) {
+    activeQuarters = [1, 2, 3, 4].filter((q) => !excluded.has(q));
+  } else if (/\b(?:quarters?|qtrs?|q\s*[1-4])\b/.test(lower)) {
+    // Only interpret explicit lists when the string actually talks about quarters
+    const stripped = lower.replace(/\b[1-4]\s*quarters?\b/g, '');
+    const explicit = extractQuarterNumbers(stripped);
+    if (explicit.length >= 2) {
+      activeQuarters = explicit;
+    }
+  }
+
+  if (activeQuarters.length < 2) return null;
+
+  // Group contiguous quarter numbers into segments
+  const segments: Array<{
+    startQuarter: Quarter;
+    spanQuarters: 1 | 2 | 3 | 4;
+  }> = [];
+  let start = activeQuarters[0];
+  let end = activeQuarters[0];
+  for (let i = 1; i < activeQuarters.length; i++) {
+    const q = activeQuarters[i];
+    if (q === end + 1) {
+      end = q;
+    } else {
+      segments.push({
+        startQuarter: start as Quarter,
+        spanQuarters: (end - start + 1) as 1 | 2 | 3 | 4,
+      });
+      start = q;
+      end = q;
+    }
+  }
+  segments.push({
+    startQuarter: start as Quarter,
+    spanQuarters: (end - start + 1) as 1 | 2 | 3 | 4,
+  });
+
+  return segments.length >= 2 ? segments : null;
+};
+
+export const hasSlotConflict = (
+  items: PlannedCourse[],
+  candidate: Pick<
+    PlannedCourse,
+    'grade' | 'startQuarter' | 'spanQuarters' | 'startPeriod' | 'spanPeriods'
+  >,
+  ignoreId?: string
+): boolean => {
+  const cQEnd = candidate.startQuarter + candidate.spanQuarters - 1;
+  if (candidate.startQuarter < 1 || cQEnd > 4) return true;
+
+  const cSpecial = isSpecialPeriod(candidate.startPeriod);
+  if (!cSpecial) {
+    const cPEnd = candidate.startPeriod + candidate.spanPeriods - 1;
+    if (candidate.startPeriod < 1 || cPEnd > PERIOD_COUNT) return true;
+  }
+
+  for (const item of items) {
+    if (ignoreId && item.id === ignoreId) continue;
+    if (item.grade !== candidate.grade) continue;
+
+    const iQEnd = item.startQuarter + item.spanQuarters - 1;
+    const qOverlap =
+      item.startQuarter <= cQEnd && iQEnd >= candidate.startQuarter;
+    if (!qOverlap) continue;
+
+    const iSpecial = isSpecialPeriod(item.startPeriod);
+    if (cSpecial || iSpecial) {
+      if (candidate.startPeriod === item.startPeriod) return true;
+      continue;
+    }
+
+    const cPEnd = candidate.startPeriod + candidate.spanPeriods - 1;
+    const iPEnd = item.startPeriod + item.spanPeriods - 1;
+    if (item.startPeriod <= cPEnd && iPEnd >= candidate.startPeriod) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+/**
+ * Snaps a starting period to valid Linn-Mar block boundaries:
+ * - Special rows (Early=0, Flex AM=9, Flex PM=10): single row only
+ * - Block (2 periods): P1-P2, P3-P4, P5-P6, P7-P8
+ * - SuperBlock (4 periods): P1-P4, P5-P8
+ * - Skinny (1 period): any period 1..8
+ */
+export const snapStartPeriod = (
+  startPeriod: number,
+  spanPeriods: 1 | 2 | 3 | 4
+): number => {
+  if (isSpecialPeriod(startPeriod)) {
+    return startPeriod;
+  }
+  const clamped = Math.max(1, Math.min(startPeriod, PERIOD_COUNT));
+  if (spanPeriods === 2) {
+    return Math.floor((clamped - 1) / 2) * 2 + 1;
+  }
+  if (spanPeriods === 4) {
+    return Math.floor((clamped - 1) / 4) * 4 + 1;
+  }
+  return Math.min(clamped, PERIOD_COUNT - spanPeriods + 1);
+};
+
+export const getValidStartPeriods = (spanPeriods: 1 | 2 | 3 | 4): number[] => {
+  if (spanPeriods === 2) return [1, 3, 5, 7];
+  if (spanPeriods === 4) return [1, 5];
+  const maxStart = PERIOD_COUNT - spanPeriods + 1;
+  return Array.from({ length: maxStart }, (_, i) => i + 1);
+};
+
+export const findFirstOpenSlot = (
+  items: PlannedCourse[],
+  grade: GradeYear,
+  spanQuarters: 1 | 2 | 3 | 4,
+  spanPeriods: 1 | 2 | 3 | 4,
+  preferredPeriods?: number[]
+): { startQuarter: Quarter; startPeriod: number } | null => {
+  const candidates = preferredPeriods ?? getValidStartPeriods(spanPeriods);
+  for (const p of candidates) {
+    for (let q = 1; q <= 4 - spanQuarters + 1; q++) {
+      const startQuarter = q as Quarter;
+      if (
+        !hasSlotConflict(items, {
+          grade,
+          startQuarter,
+          spanQuarters,
+          startPeriod: p,
+          spanPeriods: isSpecialPeriod(p) ? 1 : spanPeriods,
+        })
+      ) {
+        return { startQuarter, startPeriod: p };
+      }
+    }
+  }
+  return null;
+};
+
+export const getSpecialPeriodsForCourse = (
+  formatStr?: string,
+  lengthStr?: string
+): number[] => {
+  const list: number[] = [];
+  if (isEarlyPeriodCourse(formatStr, lengthStr)) list.push(PERIOD_EARLY);
+  if (isFlexCourse(formatStr, lengthStr)) {
+    list.push(PERIOD_FLEX_AM, PERIOD_FLEX_PM);
+  }
+  return list;
+};
+
+export const buildPlannedCourse = (
+  courseKey: string,
+  course: CourseType,
+  grade: GradeYear,
+  startQuarter: Quarter,
+  startPeriod: number
+): PlannedCourse => {
+  const spanQuarters = inferSpanQuarters(course.length, course.format);
+  const spanPeriods = inferSpanPeriods(course.format);
+  return {
+    id: `${courseKey}-${grade}-${startQuarter}-${startPeriod}-${Date.now().toString(
+      36
+    )}`,
+    courseKey,
+    courseid: course.courseid,
+    coursename: course.coursename,
+    credits: parseCourseCredits(course.credits),
+    grade,
+    startQuarter,
+    spanQuarters,
+    startPeriod,
+    spanPeriods,
+    format: course.format,
+    length: course.length,
+    primaryTag: pickPrimaryTag(course.tags),
+  };
+};
+
+/**
+ * Splits a course into two independent schedule blocks so students can put
+ * Semester 1 and Semester 2 in different periods (e.g. AP Stat P5 then P2).
+ */
+export const splitPlannedCourse = (
+  item: PlannedCourse
+): [PlannedCourse, PlannedCourse] | null => {
+  if (item.spanQuarters < 2) return null;
+  const firstSpan = Math.floor(item.spanQuarters / 2) as 1 | 2;
+  const secondSpan = (item.spanQuarters - firstSpan) as 1 | 2;
+  const firstCredits = Math.round((item.credits / 2) * 100) / 100;
+  const secondCredits = Math.round((item.credits - firstCredits) * 100) / 100;
+  const stamp = Date.now().toString(36);
+
+  return [
+    {
+      ...item,
+      id: `${item.id}-a-${stamp}`,
+      spanQuarters: firstSpan,
+      credits: firstCredits,
+    },
+    {
+      ...item,
+      id: `${item.id}-b-${stamp}`,
+      startQuarter: (item.startQuarter + firstSpan) as Quarter,
+      spanQuarters: secondSpan,
+      credits: secondCredits,
+    },
+  ];
+};
+
+export const sumCredits = (items: PlannedCourse[], grade?: GradeYear): number =>
+  items
+    .filter((i) => (grade === undefined ? true : i.grade === grade))
+    .reduce((sum, item) => sum + (Number(item.credits) || 0), 0);
+
+const csvEscape = (value: string | number): string => {
+  const str = String(value);
+  if (/[",\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+/**
+ * Exports the 4-year plan in the same Period 1-8 × Quarter 1-4 grid format
+ * as the planner UI and traditional high school spreadsheet schedules.
+ */
+export const formatPlanAsCsv = (plan: FourYearPlan): string => {
+  const rows: string[] = [];
+
+  for (const grade of GRADE_YEARS) {
+    const yearItems = plan.items.filter((i) => i.grade === grade);
+    const yearCredits = sumCredits(yearItems);
+
+    rows.push(
+      [
+        `Grade ${grade}`,
+        'Period',
+        'Quarter 1',
+        'Quarter 2',
+        'Quarter 3',
+        'Quarter 4',
+      ]
+        .map(csvEscape)
+        .join(',')
+    );
+
+    for (let period = 1; period <= PERIOD_COUNT; period++) {
+      const cells: string[] = ['', `Period ${period}`];
+      for (let quarter = 1; quarter <= 4; quarter++) {
+        const match = yearItems.find(
+          (item) =>
+            quarter >= item.startQuarter &&
+            quarter <= item.startQuarter + item.spanQuarters - 1 &&
+            period >= item.startPeriod &&
+            period <= item.startPeriod + item.spanPeriods - 1
+        );
+        cells.push(match ? `${match.coursename} (${match.courseid})` : '');
+      }
+      rows.push(cells.map(csvEscape).join(','));
+    }
+
+    rows.push(['', 'Year Credits', yearCredits].map(csvEscape).join(','));
+    rows.push('');
+  }
+
+  rows.push(['Total Credits', sumCredits(plan.items)].map(csvEscape).join(','));
+
+  if (plan.notes.trim()) {
+    rows.push(['Notes', plan.notes.trim()].map(csvEscape).join(','));
+  }
+
+  return rows.join('\n');
+};

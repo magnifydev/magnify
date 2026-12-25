@@ -1,40 +1,23 @@
-import '../App.css';
-import { getWidth } from '../utils';
-import { FC, useEffect } from 'react';
+import { FC, memo } from 'react';
 
 interface ClearFilterProps {
   onClearFilters: () => void;
 }
 
-export const ClearFilter: FC<ClearFilterProps> = ({
-  onClearFilters,
-}): JSX.Element => {
-  useEffect(() => {
-    const courseContainer = document.getElementById(
-      'course-container'
-    ) as HTMLDivElement;
-
-    const adjustHeight = () => {
-      courseContainer.style.height =
-        getWidth() >= 525
-          ? 'calc(100vh - 180px)'
-          : 'calc(100vh - (45.5px + 65.5px + (clamp(15px, 5vw, 20px) * 2)))';
-    };
-
-    adjustHeight();
-    window.addEventListener('resize', adjustHeight);
-    return () => {
-      window.removeEventListener('resize', adjustHeight);
-      courseContainer.style.height = '';
-    };
-  }, []);
-
+const ClearFilterComponent: FC<ClearFilterProps> = ({ onClearFilters }) => {
   return (
-    <div className="ClearFilter" id="clear-filter-class">
-      <h1>No Results</h1>
-      <button className="clear-results" onClick={onClearFilters}>
-        Clear Filters
+    <div className="empty-state">
+      <h2>No matching courses</h2>
+      <p>Try a different keyword or clear one of your active filters.</p>
+      <button
+        type="button"
+        className="btn btn--primary"
+        onClick={onClearFilters}
+      >
+        Clear filters
       </button>
     </div>
   );
 };
+
+export const ClearFilter = memo(ClearFilterComponent);
