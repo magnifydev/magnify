@@ -51,6 +51,7 @@ Sign in with an authorized Google account (`level: 5` in `/adminEmails`) and sel
 - Signed-in users sync plans to `/plans/$uid` in Firebase Realtime Database using a single `get()` on sign-in and a debounced `set()` (`1.2s`) after edits.
 - Supports `Early`, `Flex AM`, `B1–B4` (`P1–P8`), and `Flex PM` rows across `Q1–Q4` (`S1` and `S2`), `.xlsx` export with merged cells and department fills, `.ics` calendar export, and Print / PDF export.
 - The `.ics` export needs a school calendar. Import one in **Manage → Settings** (see above). Until then, students see a message that the export is not ready. Bell times are in `PLANNER_ROWS` in `src/types/planType.ts`, next to the grid's periods.
+- Graduation requirements are in `src/data/gradRequirements.ts`, with links to the Program of Studies and board policy. Check them against each new Program of Studies. They use course IDs, so update them when an ID changes.
 
 ## Firebase Console Setup
 

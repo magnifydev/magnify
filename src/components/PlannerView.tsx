@@ -1,4 +1,5 @@
 import { TagDefinition, TAGS } from '../data';
+import { TOTAL_CREDITS } from '../data/gradRequirements';
 import { PlanSyncStatus } from '../hooks';
 import {
   CourseType,
@@ -16,12 +17,21 @@ import {
   QUARTERS,
   SchoolCalendar,
 } from '../types';
-import { IndexedCourse, scoreCourseSearch } from '../utils';
+import { IndexedCourse } from '../utils';
+import {
+  CourseTarget,
+  getFreshmanGradYear,
+  getGradProgress,
+} from '../utils/gradProgress';
 import { buildPlanIcs } from '../utils/icsExport';
 import {
   getCoursePalette,
   getValidStartPeriods,
   hasSlotConflict,
+  inferSpanPeriods,
+  inferSpanQuarters,
+  isMixedSemesterFormat,
+  parseQuarterSegments,
   snapStartPeriod,
   sumCredits,
 } from '../utils/planUtils';
@@ -36,12 +46,48 @@ import {
   CloudOffIcon,
   PlusIcon,
   RefreshCwIcon,
-  SearchIcon,
   TrashIcon,
 } from './Icons';
+import { CoursePicker } from './planner/CoursePicker';
+import { RequirementActions } from './planner/Requirements';
+import './planner/graduation.css';
+import { LayoutSwitcher, useLayoutPreview } from './planner/layoutPreview';
+import { PlannerSlots } from './planner/layoutTypes';
 import { FC, memo, useCallback, useMemo, useState } from 'react';
 
 type PlannerTab = GradeYear | 'all';
+
+interface PlannerSlot {
+  grade: GradeYear;
+  startQuarter: Quarter;
+  startPeriod: number;
+}
+
+const getSlotLabel = (slot: PlannerSlot | null): string =>
+  slot
+    ? `Q${slot.startQuarter}, ${
+        PLANNER_ROWS[getRowIndex(slot.startPeriod)].label
+      }`
+    : '';
+
+/** Fits a course to a chosen cell. Courses that meet in parts pick their own. */
+const getPreferredSlot = (course: CourseType, slot: PlannerSlot | null) => {
+  if (
+    !slot ||
+    isMixedSemesterFormat(course.format) ||
+    parseQuarterSegments(course.length)
+  ) {
+    return undefined;
+  }
+  const lastStart = 5 - inferSpanQuarters(course.length, course.format);
+  return {
+    startQuarter: Math.min(slot.startQuarter, lastStart) as Quarter,
+    startPeriod: snapStartPeriod(
+      slot.startPeriod,
+      inferSpanPeriods(course.format)
+    ),
+  };
+};
 
 interface PlannerViewProps {
   entries: IndexedCourse[];
@@ -72,6 +118,8 @@ interface PlannerViewProps {
   onRemoveCourse: (itemId: string) => void;
   onClearGrade: (grade: GradeYear) => void;
   onChangeNotes: (notes: string) => void;
+  onChangeGradYear: (gradYear: number) => void;
+  onToggleRequirement: (requirementId: string) => void;
   onJumpToCourse: (courseId: string) => void;
   onSignIn: () => void;
   onNotify: (message: string, isError?: boolean) => void;
@@ -158,14 +206,19 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   onRemoveCourse,
   onClearGrade,
   onChangeNotes,
+  onChangeGradYear,
+  onToggleRequirement,
   onJumpToCourse,
   onSignIn,
   onNotify,
 }) => {
   const [activeTab, setActiveTab] = useState<PlannerTab>(9);
   const [pickerGrade, setPickerGrade] = useState<GradeYear>(9);
-  const [query, setQuery] = useState('');
-  const [deptFilter, setDeptFilter] = useState('all');
+  const { option: layout, selectOption } = useLayoutPreview();
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [pickerOpenCount, setPickerOpenCount] = useState(0);
+  const [pickerTarget, setPickerTarget] = useState<CourseTarget | null>(null);
+  const [pickerSlot, setPickerSlot] = useState<PlannerSlot | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropPreview, setDropPreview] = useState<{
@@ -192,31 +245,39 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     [plan.items]
   );
 
-  const filteredEntries = useMemo(() => {
-    const q = query.trim();
-    const byDept =
-      deptFilter === 'all'
-        ? entries
-        : entries.filter((e) => e.tagSet.has(deptFilter));
+  const freshmanGradYear = getFreshmanGradYear(schoolYear);
+  const gradYear = plan.gradYear ?? freshmanGradYear;
+  const progress = useMemo(
+    () => getGradProgress(plan, gradYear),
+    [gradYear, plan]
+  );
 
-    if (!q) return byDept;
+  const openPicker = useCallback(
+    (options: { target?: CourseTarget; slot?: PlannerSlot } = {}) => {
+      setPickerTarget(options.target ?? null);
+      setPickerSlot(options.slot ?? null);
+      setIsPickerOpen(true);
+      setPickerOpenCount((prev) => prev + 1);
+    },
+    []
+  );
 
-    const scored: Array<{ entry: IndexedCourse; score: number }> = [];
-    for (const entry of byDept) {
-      const score = scoreCourseSearch(entry.searchDoc, q);
-      if (score > 0) scored.push({ entry, score });
-    }
-    return scored
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          a.entry.course.coursename.localeCompare(b.entry.course.coursename)
-      )
-      .map((s) => s.entry);
-  }, [deptFilter, entries, query]);
+  const closePicker = useCallback(() => {
+    setIsPickerOpen(false);
+    setPickerTarget(null);
+    setPickerSlot(null);
+  }, []);
+
+  const requirementActions: RequirementActions = {
+    gradYear,
+    gradYears: Array.from({ length: 5 }, (_, i) => freshmanGradYear - 4 + i),
+    onChangeGradYear,
+    onToggleRule: onToggleRequirement,
+    onFindCourses: (target) => openPicker({ target }),
+  };
 
   const targetGradeForAdd: GradeYear =
-    activeTab === 'all' ? pickerGrade : activeTab;
+    pickerSlot?.grade ?? (activeTab === 'all' ? pickerGrade : activeTab);
 
   const totalCredits = useMemo(() => sumCredits(plan.items), [plan.items]);
   const visibleGrades: readonly GradeYear[] =
@@ -225,21 +286,28 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   const handleSelectTab = useCallback((tab: PlannerTab) => {
     setActiveTab(tab);
     setConfirmClearGrade(null);
+    setPickerSlot(null);
     if (tab !== 'all') setPickerGrade(tab);
   }, []);
 
   const handleAdd = useCallback(
     (entry: IndexedCourse) => {
-      const result = onAddCourse(entry.key, entry.course, targetGradeForAdd);
+      const result = onAddCourse(
+        entry.key,
+        entry.course,
+        targetGradeForAdd,
+        getPreferredSlot(entry.course, pickerSlot)
+      );
       if (!result.ok) {
         onNotify(result.reason || 'Could not add course.', true);
       } else {
         onNotify(
           `Added ${entry.course.coursename} to Grade ${targetGradeForAdd}`
         );
+        if (pickerSlot) closePicker();
       }
     },
-    [onAddCourse, onNotify, targetGradeForAdd]
+    [closePicker, onAddCourse, onNotify, pickerSlot, targetGradeForAdd]
   );
 
   const handleDropOnCell = useCallback(
@@ -460,7 +528,23 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                         key={cellKey}
                         className={`planner-cell ${
                           isSpecial ? 'planner-cell--special' : ''
+                        } ${
+                          pickerSlot?.grade === grade &&
+                          pickerSlot.startQuarter === q &&
+                          pickerSlot.startPeriod === rowDef.period
+                            ? 'is-target'
+                            : ''
                         }`}
+                        title="Add a course here"
+                        onClick={() =>
+                          openPicker({
+                            slot: {
+                              grade,
+                              startQuarter: q,
+                              startPeriod: rowDef.period,
+                            },
+                          })
+                        }
                         style={{ gridColumn: q + 2, gridRow }}
                         onDragOver={(e) => {
                           e.preventDefault();
@@ -590,105 +674,16 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     );
   };
 
-  return (
-    <div className="planner-page">
-      {/* Left searchable course picker sidebar */}
-      <aside className="planner-sidebar no-print" aria-label="Course picker">
-        <div className="planner-sidebar-head">
-          <div className="planner-search-wrap">
-            <SearchIcon className="planner-search-icon" />
-            <input
-              type="search"
-              className="planner-search-input"
-              placeholder="Search classes to add…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search classes to add to plan"
-            />
-          </div>
-
-          <select
-            className="field-input planner-dept-select"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-            aria-label="Filter by department"
-          >
-            <option value="all">All departments</option>
-            {tags.map((t) => (
-              <option key={t.id} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="planner-add-target">
-            <span className="field-hint">
-              Adding to <strong>Grade {targetGradeForAdd}</strong>
-            </span>
-            {activeTab === 'all' && (
-              <div
-                className="planner-target-pills"
-                role="group"
-                aria-label="Target grade for adding courses"
-              >
-                {GRADE_YEARS.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    className={`planner-mini-pill ${
-                      pickerGrade === g ? 'is-active' : ''
-                    }`}
-                    onClick={() => setPickerGrade(g)}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <ul className="planner-picker-list">
-          {filteredEntries.length === 0 ? (
-            <li className="diff-empty">No matching courses.</li>
-          ) : (
-            filteredEntries.map((entry) => {
-              const inPlan = plannedKeysSet.has(entry.key);
-              return (
-                <li key={entry.key} className="planner-picker-item">
-                  <div className="planner-picker-info">
-                    <span className="planner-picker-id">
-                      {entry.course.courseid}
-                      {inPlan && (
-                        <span className="planner-in-plan">In plan</span>
-                      )}
-                    </span>
-                    <strong className="planner-picker-name">
-                      {entry.course.coursename}
-                    </strong>
-                    <span className="field-hint">
-                      {entry.course.credits} cr · {entry.course.length}
-                      {entry.course.format ? ` · ${entry.course.format}` : ''}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="planner-add-btn"
-                    onClick={() => handleAdd(entry)}
-                    aria-label={`Add ${entry.course.coursename} to Grade ${targetGradeForAdd}`}
-                  >
-                    <PlusIcon />
-                    <span>Add</span>
-                  </button>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </aside>
-
-      {/* Main planner canvas */}
+  const renderMain = ({ aboveGrid, onCreditsClick }: PlannerSlots) => {
+    const credits = (
+      <>
+        {totalCredits} / {TOTAL_CREDITS}
+        <span className="planner-credits-word"> credits</span>
+      </>
+    );
+    return (
       <div className="planner-main">
+        <LayoutSwitcher selectedId={layout.id} onSelect={selectOption} />
         <div className="planner-toolbar no-print">
           <div className="planner-tabs" role="tablist" aria-label="Grade year">
             {GRADE_YEARS.map((g) => (
@@ -715,9 +710,29 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           </div>
 
           <div className="planner-toolbar-right">
-            <span className="planner-total-pill">
-              {totalCredits} total {totalCredits === 1 ? 'credit' : 'credits'}
-            </span>
+            {onCreditsClick ? (
+              <button
+                type="button"
+                className="planner-total-pill"
+                onClick={onCreditsClick}
+                title="Show graduation requirements"
+              >
+                {credits}
+              </button>
+            ) : (
+              <span className="planner-total-pill">{credits}</span>
+            )}
+            {layout.hasAddButton && (
+              <button
+                type="button"
+                className="btn-ghost-sm planner-export-btn"
+                onClick={() => openPicker()}
+              >
+                <PlusIcon />
+                <span className="planner-full-label">Add course</span>
+                <span className="planner-short-label">Add</span>
+              </button>
+            )}
             <ExportMenu
               onExportXlsx={handleExportXlsx}
               onExportCalendar={handleOpenCalendarExport}
@@ -941,6 +956,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           </div>
         )}
 
+        {aboveGrid}
+
         <div className="planner-years">
           {visibleGrades.map((grade) => renderYearGrid(grade))}
         </div>
@@ -956,6 +973,39 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           />
         </section>
       </div>
+    );
+  };
+
+  const Layout = layout.Component;
+
+  return (
+    <>
+      <Layout
+        progress={progress}
+        actions={requirementActions}
+        picker={{
+          isOpen: isPickerOpen,
+          openCount: pickerOpenCount,
+          onOpen: openPicker,
+          onClose: closePicker,
+          content: (
+            <CoursePicker
+              entries={entries}
+              tags={tags}
+              plannedKeys={plannedKeysSet}
+              target={pickerTarget}
+              onClearTarget={() => setPickerTarget(null)}
+              grade={targetGradeForAdd}
+              slotLabel={getSlotLabel(pickerSlot)}
+              canChangeGrade={activeTab === 'all' && !pickerSlot}
+              onChangeGrade={setPickerGrade}
+              onAdd={handleAdd}
+            />
+          ),
+        }}
+      >
+        {renderMain}
+      </Layout>
 
       {isCalendarExportOpen && (
         <CalendarExportDialog
@@ -985,7 +1035,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           onNotify(`Cleared Grade ${g}`);
         }}
       />
-    </div>
+    </>
   );
 };
 

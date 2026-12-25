@@ -42,6 +42,16 @@ const EMPTY_PLAN: FourYearPlan = {
   items: [],
 };
 
+/** Leaves out empty fields, because Firebase rejects undefined values. */
+const readGraduationFields = (
+  raw: Partial<FourYearPlan>
+): Pick<FourYearPlan, 'gradYear' | 'completedRequirements'> => ({
+  ...(typeof raw.gradYear === 'number' ? { gradYear: raw.gradYear } : {}),
+  ...(Array.isArray(raw.completedRequirements)
+    ? { completedRequirements: raw.completedRequirements }
+    : {}),
+});
+
 const readLocalPlan = (key: string): FourYearPlan => {
   if (typeof window === 'undefined') return EMPTY_PLAN;
   try {
@@ -52,6 +62,7 @@ const readLocalPlan = (key: string): FourYearPlan => {
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
       notes: typeof parsed.notes === 'string' ? parsed.notes : '',
       items: Array.isArray(parsed.items) ? parsed.items : [],
+      ...readGraduationFields(parsed),
     };
   } catch {
     return EMPTY_PLAN;
@@ -109,6 +120,7 @@ export const useFourYearPlan = (uid?: string | null) => {
               typeof remote.updatedAt === 'string' ? remote.updatedAt : '',
             notes: typeof remote.notes === 'string' ? remote.notes : '',
             items: Array.isArray(remote.items) ? remote.items : [],
+            ...readGraduationFields(remote),
           };
           // Prefer whichever snapshot is newer if both exist
           if (
@@ -516,6 +528,28 @@ export const useFourYearPlan = (uid?: string | null) => {
     [commitPlan]
   );
 
+  const setGradYear = useCallback(
+    (gradYear: number) => {
+      commitPlan((prev) => ({ ...prev, gradYear }));
+    },
+    [commitPlan]
+  );
+
+  const toggleRequirement = useCallback(
+    (requirementId: string) => {
+      commitPlan((prev) => {
+        const done = prev.completedRequirements ?? [];
+        return {
+          ...prev,
+          completedRequirements: done.includes(requirementId)
+            ? done.filter((id) => id !== requirementId)
+            : [...done, requirementId],
+        };
+      });
+    },
+    [commitPlan]
+  );
+
   const splitCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
       const existing = plan.items.find((i) => i.id === itemId);
@@ -545,5 +579,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     removeCourseFromPlan,
     clearGrade,
     setNotes,
+    setGradYear,
+    toggleRequirement,
   };
 };
