@@ -12,7 +12,7 @@ import {
   parseProgramOfStudiesPdf,
   SectionResult,
 } from '../services/pdfParser';
-import { CourseDataType, CourseEntry } from '../types';
+import { CourseDataType, CourseEntry, SchoolCalendar } from '../types';
 import { isEmptyFieldValue } from '../utils';
 import {
   applyCatalogDiff,
@@ -21,6 +21,7 @@ import {
   computeWordDiff,
 } from '../utils/catalogDiff';
 import { formatPageRanges } from '../utils/pdfTextExtractor';
+import { CalendarSettings } from './CalendarSettings';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
   AlertTriangleIcon,
@@ -66,6 +67,7 @@ interface UpdateCatalogDrawerProps {
     >,
     updatedBy?: string
   ) => Promise<void>;
+  onSaveSchoolCalendar: (calendar: SchoolCalendar) => Promise<void>;
   onListBackups: () => Promise<CatalogBackupMeta[]>;
   onRestoreBackup: (backupId: string, createdBy: string) => Promise<number>;
   onNotify: (message: string, isError?: boolean) => void;
@@ -131,6 +133,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onDeleteCourse,
   onPublishCatalog,
   onUpdateAppConfig,
+  onSaveSchoolCalendar,
   onListBackups,
   onRestoreBackup,
   onNotify,
@@ -1656,6 +1659,12 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 </button>
               </div>
             </form>
+
+            <CalendarSettings
+              calendars={appConfig.schoolCalendars}
+              onSave={onSaveSchoolCalendar}
+              onNotify={onNotify}
+            />
 
             <div className="manage-tags-section">
               <div className="manage-tags-head">

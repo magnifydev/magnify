@@ -277,7 +277,7 @@ export const mergeParsedCourse = (
   return 'merged';
 };
 
-const uint8ToBase64 = (bytes: Uint8Array): string => {
+export const uint8ToBase64 = (bytes: Uint8Array): string => {
   const chunkSize = 0x8000;
   let binary = '';
   for (let i = 0; i < bytes.length; i += chunkSize) {
@@ -335,7 +335,7 @@ const delay = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', onAbort, { once: true });
   });
 
-const extractErrorMessage = (error: unknown): string => {
+export const extractErrorMessage = (error: unknown): string => {
   const msg = error instanceof Error ? error.message : String(error);
   const lower = msg.toLowerCase();
 
@@ -371,7 +371,7 @@ const extractErrorMessage = (error: unknown): string => {
   return msg || 'An unexpected error occurred while parsing the PDF.';
 };
 
-const runWithRetry = async <T>(
+export const runWithRetry = async <T>(
   fn: () => Promise<T>,
   signal: AbortSignal,
   onRetry?: (

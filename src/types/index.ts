@@ -1,3 +1,4 @@
+export type { SchoolCalendar } from './scheduleType';
 export type { CourseEntry, CourseType } from './courseType';
 export type { CourseDataType } from './courseDataType';
 export type {
@@ -18,6 +19,7 @@ export {
   PERIOD_EARLY,
   PERIOD_FLEX_AM,
   PERIOD_FLEX_PM,
+  BELL_SCHEDULE_YEAR,
   PLANNER_ROWS,
   QUARTERS,
 } from './planType';

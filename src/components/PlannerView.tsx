@@ -14,8 +14,10 @@ import {
   PLANNER_ROWS,
   Quarter,
   QUARTERS,
+  SchoolCalendar,
 } from '../types';
 import { IndexedCourse, scoreCourseSearch } from '../utils';
+import { buildPlanIcs } from '../utils/icsExport';
 import {
   computeResizedSlot,
   findMergePartner,
@@ -27,15 +29,15 @@ import {
   sumCredits,
 } from '../utils/planUtils';
 import { buildPlanXlsx, formatPlanOwnerTitle } from '../utils/xlsxExport';
+import { CalendarExportDialog } from './CalendarExportDialog';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ExportMenu } from './ExportMenu';
 import {
   AlertTriangleIcon,
   CloseIcon,
   CloudCheckIcon,
   CloudOffIcon,
-  DownloadIcon,
   PlusIcon,
-  PrinterIcon,
   RefreshCwIcon,
   RotateCcwIcon,
   RotateCwIcon,
@@ -61,6 +63,8 @@ interface PlannerViewProps {
   syncStatus: PlanSyncStatus;
   isSignedIn: boolean;
   ownerName?: string;
+  schoolYear?: string;
+  schoolCalendars: SchoolCalendar[];
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: () => boolean;
@@ -137,6 +141,29 @@ const SYNC_LABELS: Record<PlanSyncStatus, string> = {
   error: 'Sync failed (saved locally)',
 };
 
+const buildFileName = (
+  ownerName: string | undefined,
+  suffix: string
+): string => {
+  const slug = ownerName
+    ?.trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${slug || 'linn-mar'}-${suffix}`;
+};
+
+const downloadFile = (fileName: string, content: BlobPart, type: string) => {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
 const formatLastSynced = (iso?: string): string | null => {
   if (!iso) return null;
   const date = new Date(iso);
@@ -179,6 +206,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   syncStatus,
   isSignedIn,
   ownerName,
+  schoolYear,
+  schoolCalendars,
   canUndo = false,
   canRedo = false,
   onUndo,
@@ -241,6 +270,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   const [customLength, setCustomLength] = useState('');
   const [customFormat, setCustomFormat] = useState('');
   const [customTag, setCustomTag] = useState('');
+  const [isCalendarExportOpen, setIsCalendarExportOpen] = useState(false);
 
   useEffect(() => {
     const dialog = customDialogRef.current;
@@ -794,27 +824,43 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       return;
     }
     const bytes = buildPlanXlsx(plan, { ownerName });
-    const slug = ownerName
-      ?.trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    const fileName = slug
-      ? `${slug}-4-year-plan.xlsx`
-      : 'linn-mar-4-year-plan.xlsx';
-    const blob = new Blob([bytes.buffer as ArrayBuffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const fileName = buildFileName(ownerName, '4-year-plan.xlsx');
+    downloadFile(
+      fileName,
+      bytes.buffer as ArrayBuffer,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
     onNotify(`Exported ${fileName}`);
   }, [onNotify, ownerName, plan]);
+
+  const handleOpenCalendarExport = useCallback(() => {
+    if (plan.items.length === 0) {
+      onNotify('Add some courses first before exporting.', true);
+      return;
+    }
+    if (schoolCalendars.length === 0) {
+      onNotify('Calendar export is not ready yet.', true);
+      return;
+    }
+    setIsCalendarExportOpen(true);
+  }, [onNotify, plan.items.length, schoolCalendars.length]);
+
+  const handleExportIcs = useCallback(
+    (grade: GradeYear, calendar: SchoolCalendar) => {
+      const fileName = buildFileName(
+        ownerName,
+        `grade-${grade}-${calendar.schoolYear}.ics`
+      );
+      downloadFile(
+        fileName,
+        buildPlanIcs(plan, grade, calendar),
+        'text/calendar;charset=utf-8'
+      );
+      setIsCalendarExportOpen(false);
+      onNotify(`Exported ${fileName}`);
+    },
+    [onNotify, ownerName, plan]
+  );
 
   const handlePrint = useCallback(() => {
     const prevTab = activeTab;
@@ -1443,23 +1489,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                 <span>Redo</span>
               </button>
             )}
-            <button
-              type="button"
-              className="btn-ghost-sm planner-export-btn"
-              onClick={handleExportXlsx}
-              title="Download Excel workbook (also opens in Google Sheets)"
-            >
-              <DownloadIcon />
-              <span>Export (.xlsx)</span>
-            </button>
-            <button
-              type="button"
-              className="btn-ghost-sm planner-export-btn"
-              onClick={handlePrint}
-            >
-              <PrinterIcon />
-              <span>Print / PDF</span>
-            </button>
+            <ExportMenu
+              onExportXlsx={handleExportXlsx}
+              onExportCalendar={handleOpenCalendarExport}
+              onPrint={handlePrint}
+            />
           </div>
         </div>
 
@@ -1534,6 +1568,17 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           />
         </section>
       </div>
+
+      {isCalendarExportOpen && (
+        <CalendarExportDialog
+          items={plan.items}
+          calendars={schoolCalendars}
+          defaultGrade={activeTab === 'all' ? pickerGrade : activeTab}
+          defaultSchoolYear={schoolYear}
+          onCancel={() => setIsCalendarExportOpen(false)}
+          onExport={handleExportIcs}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={confirmClearGrade !== null}

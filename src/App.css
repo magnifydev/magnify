@@ -1781,6 +1781,57 @@ fieldset {
 }
 
 /* ==========================================================================
+   School Calendar Import
+   ========================================================================== */
+
+.manage-tags-section.calendar-settings {
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.calendar-settings-years {
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.calendar-import {
+  flex-shrink: 0;
+  justify-content: center;
+  min-width: 118px;
+}
+
+.calendar-import.is-disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.calendar-import:focus-within {
+  box-shadow: var(--shadow-ring-focus);
+}
+
+.calendar-review {
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.calendar-review-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calendar-review-dates {
+  font-variant-numeric: tabular-nums;
+  height: 150px;
+}
+
+.calendar-review-status {
+  min-height: 72px;
+}
+
+/* ==========================================================================
    Info Page
    ========================================================================== */
 
@@ -3358,6 +3409,14 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .planner-toolbar-right {
+    justify-content: space-between;
+    width: 100%;
+  }
 }
 
 .planner-total-pill {
@@ -3388,6 +3447,52 @@ fieldset {
 .planner-export-btn svg {
   height: 14px;
   width: 14px;
+}
+
+.planner-export {
+  position: relative;
+}
+
+.planner-export-menu {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+}
+
+.planner-export-option {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  font-size: 0.88rem;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.planner-export-option:hover,
+.planner-export-option:focus-visible {
+  background: var(--red-soft);
+  color: var(--red-dark);
+}
+
+.planner-export-option svg {
+  flex-shrink: 0;
+  height: 16px;
+  width: 16px;
 }
 
 .planner-status-bar {
@@ -3449,7 +3554,8 @@ fieldset {
 }
 
 .planner-inspector-grid select.field-input,
-.modal-form select.field-input {
+.modal-form select.field-input,
+.calendar-export-form select.field-input {
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--surface);
