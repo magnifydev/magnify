@@ -170,8 +170,6 @@ const InfoViewComponent: FC<InfoViewProps> = ({
               <p className="info-copy">
                 Always verify prerequisites, credits, and availability with the
                 official PDF or your school counselor.
-              </p>
-              <p className="info-copy">
                 Notice a mistake or outdated description? Send a quick note.
               </p>
             </div>
