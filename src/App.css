@@ -1882,15 +1882,15 @@ fieldset {
   gap: var(--info-gap-sm);
 }
 
-.info-actions .btn--secondary {
+/* .info-actions .btn--secondary {
   background: var(--surface-muted);
   box-shadow: none;
-}
+} */
 
-.info-actions .btn--secondary:hover {
+/* .info-actions .btn--secondary:hover {
   background: var(--red);
   color: var(--surface);
-}
+} */
 
 .btn .ext-sm {
   height: 13px;
