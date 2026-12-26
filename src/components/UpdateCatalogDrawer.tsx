@@ -73,6 +73,7 @@ interface UpdateCatalogDrawerProps {
     updatedBy?: string
   ) => Promise<void>;
   onSaveSchoolCalendar: (calendar: SchoolCalendar) => Promise<void>;
+  onDeleteSchoolCalendar?: (schoolYear: string) => Promise<void>;
   onListBackups: () => Promise<CatalogBackupMeta[]>;
   onRestoreBackup: (backupId: string, createdBy: string) => Promise<number>;
   onNotify: (message: string, isError?: boolean) => void;
@@ -127,6 +128,8 @@ const formatDateTime = (iso?: string): string => {
   }
 };
 
+let lastAdminTab: AdminTab = 'parse';
+
 const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onClose,
   currentCourses,
@@ -139,6 +142,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onPublishCatalog,
   onUpdateAppConfig,
   onSaveSchoolCalendar,
+  onDeleteSchoolCalendar,
   onListBackups,
   onRestoreBackup,
   onNotify,
@@ -146,7 +150,10 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('parse');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => lastAdminTab);
+  useEffect(() => {
+    lastAdminTab = activeTab;
+  }, [activeTab]);
 
   // Parse state (leave inputs blank instead of pre-filling current year/URL)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -1758,6 +1765,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
             <CalendarSettings
               calendars={appConfig.schoolCalendars}
               onSave={onSaveSchoolCalendar}
+              onDelete={onDeleteSchoolCalendar}
               onNotify={onNotify}
             />
 

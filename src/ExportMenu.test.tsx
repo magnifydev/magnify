@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 const setup = () => {
   const handlers = {
+    onExportPng: jest.fn(),
+    onCopyPng: jest.fn(),
     onExportXlsx: jest.fn(),
     onExportCalendar: jest.fn(),
     onPrint: jest.fn(),
@@ -16,6 +18,8 @@ const setup = () => {
 
 describe('ExportMenu', () => {
   test.each([
+    ['Image (.png)', 'onExportPng'],
+    ['Copy Image', 'onCopyPng'],
     ['Excel (.xlsx)', 'onExportXlsx'],
     ['Calendar (.ics)', 'onExportCalendar'],
     ['Print / PDF', 'onPrint'],
@@ -31,8 +35,8 @@ describe('ExportMenu', () => {
     const items = screen.getAllByRole('menuitem');
     expect(items[0]).toHaveFocus();
     fireEvent.keyDown(items[0], { key: 'ArrowUp' });
-    expect(items[2]).toHaveFocus();
-    fireEvent.keyDown(items[2], { key: 'Escape' });
+    expect(items[items.length - 1]).toHaveFocus();
+    fireEvent.keyDown(items[items.length - 1], { key: 'Escape' });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });

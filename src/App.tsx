@@ -50,6 +50,7 @@ const App: FC = () => {
     tagIdToValue,
     updateAppConfig,
     saveSchoolCalendar,
+    deleteSchoolCalendar,
   } = useAppConfig();
   const {
     courseData,
@@ -238,8 +239,8 @@ const App: FC = () => {
       activeValues.length === 0
         ? entries
         : entries.filter((entry) =>
-            activeValues.some((value) => entry.tagSet.has(value))
-          );
+          activeValues.some((value) => entry.tagSet.has(value))
+        );
 
     if (!query) {
       if (sortMode === 'id') {
@@ -294,13 +295,18 @@ const App: FC = () => {
 
   const handleSelectView = useCallback(
     (view: ActiveView) => {
+      if (view === activeView) {
+        scrollToTop();
+        return;
+      }
       if (view !== 'courses') {
         clearHighlightAndHash();
       }
       setActiveView(view);
-      scrollToTop();
+      window.scrollTo(0, 0);
+      window.requestAnimationFrame(() => window.scrollTo(0, 0));
     },
-    [clearHighlightAndHash]
+    [activeView, clearHighlightAndHash]
   );
 
   const handleOpenContact = useCallback(() => setIsContactOpen(true), []);
@@ -367,7 +373,7 @@ const App: FC = () => {
           activeView={activeView}
           authLevel={authLevel}
           onSelectView={handleSelectView}
-          onOpenContact={handleOpenContact}
+          onNotify={showToast}
         />
 
         <main id="main-content" className="app-main" tabIndex={-1}>
@@ -392,10 +398,10 @@ const App: FC = () => {
                   activeView === 'planner'
                     ? 'Loading planner…'
                     : activeView === 'manage'
-                    ? 'Loading Catalog Studio…'
-                    : activeView === 'info'
-                    ? 'Loading info…'
-                    : 'Loading courses…'
+                      ? 'Loading Catalog Studio…'
+                      : activeView === 'info'
+                        ? 'Loading info…'
+                        : 'Loading courses…'
                 }
               />
             ) : activeView === 'courses' ? (
@@ -464,6 +470,7 @@ const App: FC = () => {
                 onPublishCatalog={publishCatalog}
                 onUpdateAppConfig={updateAppConfig}
                 onSaveSchoolCalendar={saveSchoolCalendar}
+                onDeleteSchoolCalendar={deleteSchoolCalendar}
                 onListBackups={listBackups}
                 onRestoreBackup={restoreBackup}
                 onNotify={showToast}
@@ -475,6 +482,7 @@ const App: FC = () => {
                 pdfUrl={appConfig.programOfStudiesPDF}
                 tagCount={appConfig.tags.length}
                 onBrowseCourses={() => handleSelectView('courses')}
+                onOpenPlanner={() => handleSelectView('planner')}
                 onOpenContact={handleOpenContact}
               />
             )}

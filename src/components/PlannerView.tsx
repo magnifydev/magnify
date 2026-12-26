@@ -28,6 +28,7 @@ import {
   snapStartPeriod,
   sumCredits,
 } from '../utils/planUtils';
+import { buildPlanPng } from '../utils/pngExport';
 import { buildPlanXlsx, formatPlanOwnerTitle } from '../utils/xlsxExport';
 import { CalendarExportDialog } from './CalendarExportDialog';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -200,6 +201,9 @@ const renderSyncIcon = (status: PlanSyncStatus) => {
   }
 };
 
+let lastPlannerTab: PlannerTab = 9;
+let lastPickerGrade: GradeYear = 9;
+
 const PlannerViewComponent: FC<PlannerViewProps> = ({
   entries,
   tags = TAGS,
@@ -225,8 +229,16 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   onSignIn,
   onNotify,
 }) => {
-  const [activeTab, setActiveTab] = useState<PlannerTab>(9);
-  const [pickerGrade, setPickerGrade] = useState<GradeYear>(9);
+  const [activeTab, setActiveTab] = useState<PlannerTab>(() => lastPlannerTab);
+  const [pickerGrade, setPickerGrade] = useState<GradeYear>(
+    () => lastPickerGrade
+  );
+  useEffect(() => {
+    lastPlannerTab = activeTab;
+  }, [activeTab]);
+  useEffect(() => {
+    lastPickerGrade = pickerGrade;
+  }, [pickerGrade]);
   const [query, setQuery] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -258,8 +270,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     null
   );
 
-  // Custom class modal state (for dual enrollment, external, or non-catalog classes)
-  const customDialogRef = useRef<HTMLDialogElement>(null);
+  // Inline custom class form state (for dual enrollment, external, or non-catalog classes)
   const inspectorDialogRef = useRef<HTMLDialogElement>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -274,20 +285,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   const [customLength, setCustomLength] = useState('');
   const [customFormat, setCustomFormat] = useState('');
   const [customTag, setCustomTag] = useState('');
+  const [customError, setCustomError] = useState<string | null>(null);
   const [isCalendarExportOpen, setIsCalendarExportOpen] = useState(false);
-
-  useEffect(() => {
-    const dialog = customDialogRef.current;
-    if (!dialog) return;
-    if (isCustomOpen) {
-      if (!dialog.open) {
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [isCustomOpen]);
 
   const selectedItem = useMemo(
     () => plan.items.find((i) => i.id === selectedItemId) ?? null,
@@ -438,8 +437,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       .map((s) => s.entry);
   }, [deferredQuery, deptFilter, entries]);
 
-  const targetGradeForAdd: GradeYear =
-    activeTab === 'all' ? pickerGrade : activeTab;
+  const targetGradeForAdd: GradeYear = pickerGrade;
 
   const totalCredits = useMemo(() => sumCredits(plan.items), [plan.items]);
   const visibleGrades: readonly GradeYear[] =
@@ -449,7 +447,12 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     setActiveTab(tab);
     setSelectedItemId(null);
     setConfirmClearGrade(null);
-    if (tab !== 'all') setPickerGrade(tab);
+    setCustomError(null);
+    if (tab === 'all') {
+      setIsCustomOpen(false);
+    } else {
+      setPickerGrade(tab);
+    }
   }, []);
 
   const handleAdd = useCallback(
@@ -459,12 +462,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         onNotify(result.reason || 'Could not add course.', true);
       } else if (result.splitCount && result.splitCount > 1) {
         onNotify(
-          `Added ${entry.course.coursename} to Grade ${targetGradeForAdd} in ${result.splitCount} parts`
+          `Added ${entry.course.coursename} to ${targetGradeForAdd}th in ${result.splitCount} parts`
         );
       } else {
-        onNotify(
-          `Added ${entry.course.coursename} to Grade ${targetGradeForAdd}`
-        );
+        onNotify(`Added ${entry.course.coursename} to ${targetGradeForAdd}th`);
       }
     },
     [onAddCourse, onNotify, targetGradeForAdd]
@@ -478,6 +479,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     setCustomLength('');
     setCustomFormat('');
     setCustomTag('');
+    setCustomError(null);
     setIsCustomOpen(true);
   }, []);
 
@@ -490,7 +492,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       setCustomLength(item.length ?? '');
       setCustomFormat(item.format ?? '');
       setCustomTag(item.primaryTag ?? '');
+      setCustomError(null);
       setSelectedItemId(null);
+      setActiveTab(item.grade);
+      setPickerGrade(item.grade);
       setIsCustomOpen(true);
     },
     []
@@ -516,10 +521,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           primaryTag: customTag || undefined,
         });
         if (!res.ok) {
-          onNotify(res.reason || 'Could not update custom course.', true);
+          setCustomError(res.reason || 'Could not update custom course.');
           return;
         }
         setEditingCustomId(null);
+        setCustomError(null);
         setIsCustomOpen(false);
         onNotify(`Updated ${name}`);
         return;
@@ -541,7 +547,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       };
       const result = onAddCourse(customKey, course, targetGradeForAdd);
       if (!result.ok) {
-        onNotify(result.reason || 'Could not add custom course.', true);
+        setCustomError(result.reason || 'Could not add custom course.');
         return;
       }
       setCustomName('');
@@ -550,11 +556,12 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       setCustomLength('');
       setCustomFormat('');
       setCustomTag('');
+      setCustomError(null);
       setIsCustomOpen(false);
       onNotify(
         result.splitCount && result.splitCount > 1
-          ? `Added ${name} to Grade ${targetGradeForAdd} in ${result.splitCount} parts`
-          : `Added ${name} to Grade ${targetGradeForAdd}`
+          ? `Added ${name} to ${targetGradeForAdd}th in ${result.splitCount} parts`
+          : `Added ${name} to ${targetGradeForAdd}th`
       );
     },
     [
@@ -845,24 +852,123 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     [draggingId, plan.items]
   );
 
-  const handleExportXlsx = useCallback(() => {
-    if (plan.items.length === 0) {
-      onNotify('Add some courses first before exporting.', true);
+  const handleExportPng = useCallback(async () => {
+    const targetItems =
+      activeTab === 'all'
+        ? plan.items
+        : plan.items.filter((i) => i.grade === activeTab);
+    if (targetItems.length === 0) {
+      onNotify(
+        activeTab === 'all'
+          ? 'Add some courses first before exporting.'
+          : `Add some courses to ${activeTab}th first before exporting.`,
+        true
+      );
       return;
     }
-    const bytes = buildPlanXlsx(plan, { ownerName });
-    const fileName = buildFileName(ownerName, '4-year-plan.xlsx');
+    try {
+      const blob = await buildPlanPng(
+        plan,
+        activeTab === 'all' ? { ownerName } : { ownerName, grades: [activeTab] }
+      );
+      const fileName = buildFileName(
+        ownerName,
+        activeTab === 'all' ? '4-year-plan.png' : `${activeTab}th-plan.png`
+      );
+      downloadFile(fileName, blob, 'image/png');
+      onNotify(`Saved ${fileName}`);
+    } catch {
+      onNotify('Could not export image. Please try again.', true);
+    }
+  }, [activeTab, onNotify, ownerName, plan]);
+
+  const handleCopyPng = useCallback(async () => {
+    const targetItems =
+      activeTab === 'all'
+        ? plan.items
+        : plan.items.filter((i) => i.grade === activeTab);
+    if (targetItems.length === 0) {
+      onNotify(
+        activeTab === 'all'
+          ? 'Add some courses first before exporting.'
+          : `Add some courses to ${activeTab}th first before exporting.`,
+        true
+      );
+      return;
+    }
+    const ClipboardItemCtor = (
+      window as Window & {
+        ClipboardItem?: typeof ClipboardItem;
+      }
+    ).ClipboardItem;
+    if (!navigator.clipboard?.write || !ClipboardItemCtor) {
+      onNotify(
+        'Copying images is not supported in this browser. Try Image (.png) instead.',
+        true
+      );
+      return;
+    }
+    try {
+      // Pass the Blob promise directly into ClipboardItem so Safari keeps user activation.
+      const blobPromise = buildPlanPng(
+        plan,
+        activeTab === 'all' ? { ownerName } : { ownerName, grades: [activeTab] }
+      );
+      await navigator.clipboard.write([
+        new ClipboardItemCtor({ 'image/png': blobPromise }),
+      ]);
+      onNotify(
+        activeTab === 'all'
+          ? 'Copied 4-year plan image to clipboard'
+          : `Copied ${activeTab}th plan image to clipboard`
+      );
+    } catch {
+      onNotify('Could not copy image. Try Image (.png) instead.', true);
+    }
+  }, [activeTab, onNotify, ownerName, plan]);
+
+  const handleExportXlsx = useCallback(() => {
+    const targetItems =
+      activeTab === 'all'
+        ? plan.items
+        : plan.items.filter((i) => i.grade === activeTab);
+    if (targetItems.length === 0) {
+      onNotify(
+        activeTab === 'all'
+          ? 'Add some courses first before exporting.'
+          : `Add some courses to ${activeTab}th first before exporting.`,
+        true
+      );
+      return;
+    }
+    const bytes = buildPlanXlsx(
+      plan,
+      activeTab === 'all' ? { ownerName } : { ownerName, grades: [activeTab] }
+    );
+    const fileName = buildFileName(
+      ownerName,
+      activeTab === 'all' ? '4-year-plan.xlsx' : `${activeTab}th-plan.xlsx`
+    );
     downloadFile(
       fileName,
       bytes.buffer as ArrayBuffer,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
     onNotify(`Exported ${fileName}`);
-  }, [onNotify, ownerName, plan]);
+  }, [activeTab, onNotify, ownerName, plan]);
 
   const handleOpenCalendarExport = useCallback(() => {
-    if (plan.items.length === 0) {
-      onNotify('Add some courses first before exporting.', true);
+    const targetItems =
+      activeTab === 'all'
+        ? plan.items
+        : plan.items.filter((i) => i.grade === activeTab);
+    if (targetItems.length === 0) {
+      onNotify(
+        activeTab === 'all'
+          ? 'Add some courses first before exporting.'
+          : `Add some courses to ${activeTab}th first before exporting.`,
+        true
+      );
       return;
     }
     if (schoolCalendars.length === 0) {
@@ -870,7 +976,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       return;
     }
     setIsCalendarExportOpen(true);
-  }, [onNotify, plan.items.length, schoolCalendars.length]);
+  }, [activeTab, onNotify, plan.items, schoolCalendars.length]);
 
   const handleExportIcs = useCallback(
     (grade: GradeYear, calendar: SchoolCalendar) => {
@@ -890,13 +996,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   );
 
   const handlePrint = useCallback(() => {
-    const prevTab = activeTab;
-    setActiveTab('all');
-    window.setTimeout(() => {
-      window.print();
-      setActiveTab(prevTab);
-    }, 80);
-  }, [activeTab]);
+    window.print();
+  }, []);
 
   const renderYearGrid = (grade: GradeYear) => {
     const yearItems = plan.items.filter((i) => i.grade === grade);
@@ -1066,9 +1167,36 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                     borderColor: palette.border,
                     color: palette.ink,
                   }}
-                  onDragStart={() => {
+                  onDragStart={(e) => {
                     if (resizingId !== null) return;
                     setDraggingId(item.id);
+                    if (e.dataTransfer?.setDragImage) {
+                      const source = e.currentTarget;
+                      const rect = source.getBoundingClientRect();
+                      const clone = source.cloneNode(true) as HTMLElement;
+                      clone.classList.remove('is-selected', 'is-dragging');
+                      clone.style.boxShadow = 'none';
+                      clone.style.filter = 'none';
+                      clone.style.width = `${rect.width}px`;
+                      clone.style.height = `${rect.height}px`;
+                      clone.style.position = 'fixed';
+                      clone.style.top = '-9999px';
+                      clone.style.left = '-9999px';
+                      clone.style.margin = '0';
+                      clone.style.pointerEvents = 'none';
+                      clone
+                        .querySelectorAll(
+                          '.planner-block-remove, .planner-resize-handle'
+                        )
+                        .forEach((el) => el.remove());
+                      document.body.appendChild(clone);
+                      e.dataTransfer.setDragImage(
+                        clone,
+                        e.clientX - rect.left,
+                        e.clientY - rect.top
+                      );
+                      window.setTimeout(() => clone.remove(), 0);
+                    }
                   }}
                   onDragEnd={() => {
                     setDraggingId(null);
@@ -1148,7 +1276,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             >
               {GRADE_YEARS.map((g) => (
                 <option key={g} value={g}>
-                  Grade {g}
+                  {g}th
                 </option>
               ))}
             </select>
@@ -1241,6 +1369,18 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             <select
               className="field-input"
               value={selectedItem.spanPeriods}
+              disabled={isSpecialPeriod(selectedItem.startPeriod)}
+              title={
+                isSpecialPeriod(selectedItem.startPeriod)
+                  ? selectedItem.spanPeriods > 1
+                    ? `Shown as 1 row here; restores to ${
+                        selectedItem.spanPeriods === 2
+                          ? 'Block (2)'
+                          : 'SuperBlock (4)'
+                      } on P1–P8`
+                    : 'Early and Flex courses are always 1 row tall'
+                  : undefined
+              }
               onChange={(e) => {
                 const res = onMoveCourse(selectedItem.id, {
                   grade: selectedItem.grade,
@@ -1354,112 +1494,268 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   };
 
   return (
-    <div className="planner-page">
-      {/* Left searchable course picker sidebar */}
-      <aside className="planner-sidebar no-print" aria-label="Course picker">
-        <div className="planner-sidebar-head">
-          <div className="planner-search-wrap">
-            <SearchIcon className="planner-search-icon" />
-            <input
-              type="search"
-              className="planner-search-input"
-              placeholder="Search classes to add…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search classes to add to plan"
-            />
-          </div>
-
-          <select
-            className="field-input planner-dept-select"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-            aria-label="Filter by department"
-          >
-            <option value="all">All departments</option>
-            {tags.map((t) => (
-              <option key={t.id} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="planner-add-target">
-            <span className="field-hint">
-              Adding to <strong>Grade {targetGradeForAdd}</strong>
-            </span>
-            {activeTab === 'all' && (
-              <div
-                className="planner-target-pills"
-                role="group"
-                aria-label="Target grade for adding courses"
-              >
-                {GRADE_YEARS.map((g) => (
+    <div
+      className={`planner-page ${
+        activeTab === 'all' ? 'planner-page--overview' : ''
+      }`}
+    >
+      {/* Left searchable course picker sidebar (shown in single-year editing views) */}
+      {activeTab !== 'all' && (
+        <aside className="planner-sidebar no-print" aria-label="Course picker">
+          {!isCustomOpen && (
+            <div className="planner-sidebar-head">
+              <div className="planner-search-wrap">
+                <SearchIcon className="planner-search-icon" />
+                <input
+                  type="search"
+                  className="planner-search-input"
+                  placeholder="Search classes to add…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Search classes to add to plan"
+                />
+                {query && (
                   <button
-                    key={g}
                     type="button"
-                    className={`planner-mini-pill ${
-                      pickerGrade === g ? 'is-active' : ''
-                    }`}
-                    onClick={() => setPickerGrade(g)}
+                    className="planner-search-clear"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
                   >
-                    {g}
+                    <CloseIcon />
                   </button>
-                ))}
+                )}
               </div>
-            )}
-          </div>
 
-          <button
-            type="button"
-            className="btn-ghost-sm planner-custom-btn"
-            onClick={openAddCustomModal}
-          >
-            <PlusIcon />
-            <span>Add Custom Class</span>
-          </button>
-        </div>
+              <select
+                className="field-input planner-dept-select"
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+                aria-label="Filter by department"
+              >
+                <option value="all">All departments</option>
+                {tags.map((t) => (
+                  <option key={t.id} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
 
-        <ul className="planner-picker-list">
-          {filteredEntries.length === 0 ? (
-            <li className="diff-empty">No matching courses.</li>
-          ) : (
-            filteredEntries.map((entry) => {
-              const plannedGrades = plannedGradesMap.get(entry.key);
-              return (
-                <li key={entry.key} className="planner-picker-item">
-                  <div className="planner-picker-info">
-                    <span className="planner-picker-id">
-                      {entry.course.courseid}
-                      {plannedGrades && plannedGrades.length > 0 && (
-                        <span className="planner-in-plan">
-                          In {plannedGrades.map((g) => `${g}th`).join(', ')}
-                        </span>
-                      )}
-                    </span>
-                    <strong className="planner-picker-name">
-                      {entry.course.coursename}
-                    </strong>
-                    <span className="field-hint">
-                      {entry.course.credits} cr · {entry.course.length}
-                      {entry.course.format ? ` · ${entry.course.format}` : ''}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="planner-add-btn"
-                    onClick={() => handleAdd(entry)}
-                    aria-label={`Add ${entry.course.coursename} to Grade ${targetGradeForAdd}`}
-                  >
-                    <PlusIcon />
-                    <span>Add</span>
-                  </button>
-                </li>
-              );
-            })
+              <button
+                type="button"
+                className="btn-ghost-sm planner-custom-btn"
+                onClick={openAddCustomModal}
+              >
+                <PlusIcon />
+                <span>Add Custom Class</span>
+              </button>
+            </div>
           )}
-        </ul>
-      </aside>
+
+          {isCustomOpen ? (
+            <form
+              className="planner-custom-form"
+              onSubmit={handleAddCustomCourse}
+            >
+              <div className="planner-custom-form-head">
+                <strong>
+                  {editingCustomId ? 'Edit Custom Class' : 'Add Custom Class'}
+                </strong>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    setIsCustomOpen(false);
+                    setCustomError(null);
+                  }}
+                  aria-label="Close custom class form"
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+
+              <label className="field">
+                <span className="field-label">
+                  Course Name <span className="field-req">*</span>
+                </span>
+                <input
+                  type="text"
+                  className="field-input"
+                  placeholder="e.g. Calculus 3 (Coe College)"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  required
+                />
+              </label>
+
+              <div className="planner-custom-row">
+                <label className="field">
+                  <span className="field-label">Course ID</span>
+                  <input
+                    type="text"
+                    className="field-input"
+                    placeholder="e.g. MTH255"
+                    value={customCode}
+                    onChange={(e) => setCustomCode(e.target.value)}
+                  />
+                </label>
+
+                <label className="field">
+                  <span className="field-label">
+                    Credits <span className="field-req">*</span>
+                  </span>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    placeholder="e.g. 4"
+                    className="field-input"
+                    value={customCredits}
+                    onChange={(e) => setCustomCredits(e.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+
+              {!editingCustomId && (
+                <div className="planner-custom-row">
+                  <label className="field">
+                    <span className="field-label">
+                      Length <span className="field-req">*</span>
+                    </span>
+                    <select
+                      className="field-input"
+                      value={customLength}
+                      onChange={(e) => {
+                        setCustomLength(e.target.value);
+                        setCustomError(null);
+                      }}
+                      required
+                    >
+                      <option value="" disabled>
+                        Select
+                      </option>
+                      <option value="1 Quarter">1 Quarter</option>
+                      <option value="1 Semester">1 Semester</option>
+                      <option value="2 Semesters">2 Semesters</option>
+                    </select>
+                  </label>
+
+                  <label className="field">
+                    <span className="field-label">
+                      Format <span className="field-req">*</span>
+                    </span>
+                    <select
+                      className="field-input"
+                      value={customFormat}
+                      onChange={(e) => {
+                        setCustomFormat(e.target.value);
+                        setCustomError(null);
+                      }}
+                      required
+                    >
+                      <option value="" disabled>
+                        Select
+                      </option>
+                      <option value="Block">Block</option>
+                      <option value="Skinny">Skinny</option>
+                      <option value="SuperBlock">SuperBlock</option>
+                      <option value="Early">Early</option>
+                      <option value="Flex">Flex</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+
+              <label className="field">
+                <span className="field-label">Department Color</span>
+                <select
+                  className="field-input"
+                  value={customTag}
+                  onChange={(e) => setCustomTag(e.target.value)}
+                >
+                  <option value="">Default</option>
+                  {tags.map((t) => (
+                    <option key={t.id} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {customError && (
+                <div className="form-alert form-alert--error" role="alert">
+                  <span>{customError}</span>
+                </div>
+              )}
+
+              <div className="planner-custom-actions">
+                <button
+                  type="button"
+                  className="btn-ghost-sm"
+                  onClick={() => {
+                    setIsCustomOpen(false);
+                    setCustomError(null);
+                  }}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn-danger-sm">
+                  {editingCustomId ? (
+                    <span>Save Changes</span>
+                  ) : (
+                    <>
+                      <PlusIcon />
+                      <span>Add to {targetGradeForAdd}th</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <ul className="planner-picker-list">
+              {filteredEntries.length === 0 ? (
+                <li className="diff-empty">No matching courses.</li>
+              ) : (
+                filteredEntries.map((entry) => {
+                  const plannedGrades = plannedGradesMap.get(entry.key);
+                  return (
+                    <li key={entry.key} className="planner-picker-item">
+                      <div className="planner-picker-info">
+                        <span className="planner-picker-id">
+                          {entry.course.courseid}
+                          {plannedGrades && plannedGrades.length > 0 && (
+                            <span className="planner-in-plan">
+                              In {plannedGrades.map((g) => `${g}th`).join(', ')}
+                            </span>
+                          )}
+                        </span>
+                        <strong className="planner-picker-name">
+                          {entry.course.coursename}
+                        </strong>
+                        <span className="field-hint">
+                          {entry.course.credits} cr · {entry.course.length}
+                          {entry.course.format
+                            ? ` · ${entry.course.format}`
+                            : ''}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="planner-add-btn"
+                        onClick={() => handleAdd(entry)}
+                        aria-label={`Add ${entry.course.coursename} to ${targetGradeForAdd}th`}
+                      >
+                        <PlusIcon />
+                        <span>Add</span>
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          )}
+        </aside>
+      )}
 
       {/* Main planner canvas */}
       <div className="planner-main">
@@ -1492,41 +1788,45 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             <span className="planner-total-pill">
               {totalCredits} total {totalCredits === 1 ? 'credit' : 'credits'}
             </span>
-            {onUndo && (
-              <button
-                type="button"
-                className="btn-ghost-sm planner-export-btn"
-                onClick={() => {
-                  if (onUndo()) onNotify('Undid last change');
-                }}
-                disabled={!canUndo}
-                aria-label="Undo"
-                title="Undo last change (Cmd/Ctrl + Z)"
-              >
-                <RotateCcwIcon />
-                <span className="planner-btn-label">Undo</span>
-              </button>
-            )}
-            {onRedo && (
-              <button
-                type="button"
-                className="btn-ghost-sm planner-export-btn"
-                onClick={() => {
-                  if (onRedo()) onNotify('Redid change');
-                }}
-                disabled={!canRedo}
-                aria-label="Redo"
-                title="Redo (Cmd/Ctrl + Shift + Z)"
-              >
-                <RotateCwIcon />
-                <span className="planner-btn-label">Redo</span>
-              </button>
-            )}
-            <ExportMenu
-              onExportXlsx={handleExportXlsx}
-              onExportCalendar={handleOpenCalendarExport}
-              onPrint={handlePrint}
-            />
+            <div className="planner-toolbar-actions">
+              {onUndo && (
+                <button
+                  type="button"
+                  className="btn-ghost-sm planner-export-btn"
+                  onClick={() => {
+                    if (onUndo()) onNotify('Undid last change');
+                  }}
+                  disabled={!canUndo}
+                  aria-label="Undo"
+                  title="Undo last change (Cmd/Ctrl + Z)"
+                >
+                  <RotateCcwIcon />
+                  <span className="planner-btn-label">Undo</span>
+                </button>
+              )}
+              {onRedo && (
+                <button
+                  type="button"
+                  className="btn-ghost-sm planner-export-btn"
+                  onClick={() => {
+                    if (onRedo()) onNotify('Redid change');
+                  }}
+                  disabled={!canRedo}
+                  aria-label="Redo"
+                  title="Redo (Cmd/Ctrl + Shift + Z)"
+                >
+                  <RotateCwIcon />
+                  <span className="planner-btn-label">Redo</span>
+                </button>
+              )}
+              <ExportMenu
+                onExportPng={handleExportPng}
+                onCopyPng={handleCopyPng}
+                onExportXlsx={handleExportXlsx}
+                onExportCalendar={handleOpenCalendarExport}
+                onPrint={handlePrint}
+              />
+            </div>
           </div>
         </div>
 
@@ -1616,6 +1916,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           items={plan.items}
           calendars={schoolCalendars}
           defaultGrade={activeTab === 'all' ? pickerGrade : activeTab}
+          lockedGrade={activeTab === 'all' ? undefined : activeTab}
           defaultSchoolYear={schoolYear}
           onCancel={() => setIsCalendarExportOpen(false)}
           onExport={handleExportIcs}
@@ -1624,10 +1925,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
 
       <ConfirmDialog
         isOpen={confirmClearGrade !== null}
-        title={`Clear Grade ${confirmClearGrade ?? ''}?`}
-        message={`Remove all courses scheduled in Grade ${
+        title={`Clear ${confirmClearGrade ?? ''}th?`}
+        message={`Remove all courses scheduled in ${
           confirmClearGrade ?? ''
-        }? You can restore them with Undo.`}
+        }th? You can restore them with Undo.`}
         confirmLabel="Clear Year"
         onCancel={() => setConfirmClearGrade(null)}
         onConfirm={() => {
@@ -1636,7 +1937,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           onClearGrade(g);
           setSelectedItemId(null);
           setConfirmClearGrade(null);
-          onNotify(`Cleared Grade ${g}`);
+          onNotify(`Cleared ${g}th`);
         }}
       />
 
@@ -1671,157 +1972,6 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             <div className="modal-form">{renderInspectorBody()}</div>
           </div>
         )}
-      </dialog>
-
-      <dialog
-        ref={customDialogRef}
-        className="modal-dialog modal-dialog--sm"
-        aria-labelledby="custom-class-modal-title"
-        onCancel={() => setIsCustomOpen(false)}
-        onClick={(e) => {
-          if (e.target === customDialogRef.current) setIsCustomOpen(false);
-        }}
-      >
-        <div className="modal-card">
-          <header className="modal-head">
-            <h2 id="custom-class-modal-title" className="modal-title">
-              {editingCustomId ? 'Edit Custom Class' : 'Add Custom Class'}
-            </h2>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setIsCustomOpen(false)}
-              aria-label="Close custom class modal"
-            >
-              <CloseIcon />
-            </button>
-          </header>
-
-          <form className="modal-form" onSubmit={handleAddCustomCourse}>
-            <label className="field">
-              <span className="field-label">
-                Course Name <span className="field-req">*</span>
-              </span>
-              <input
-                type="text"
-                className="field-input"
-                placeholder="e.g. Calculus 3 (Coe College)"
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                required
-              />
-            </label>
-
-            <div className="editor-grid">
-              <label className="field">
-                <span className="field-label">Code / Label</span>
-                <input
-                  type="text"
-                  className="field-input"
-                  placeholder="e.g. COE or DUAL"
-                  value={customCode}
-                  onChange={(e) => setCustomCode(e.target.value)}
-                />
-              </label>
-
-              <label className="field">
-                <span className="field-label">
-                  Credits <span className="field-req">*</span>
-                </span>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  placeholder="e.g. 5"
-                  className="field-input"
-                  value={customCredits}
-                  onChange={(e) => setCustomCredits(e.target.value)}
-                  required
-                />
-              </label>
-            </div>
-
-            {!editingCustomId && (
-              <div className="editor-grid">
-                <label className="field">
-                  <span className="field-label">
-                    Length <span className="field-req">*</span>
-                  </span>
-                  <select
-                    className="field-input"
-                    value={customLength}
-                    onChange={(e) => setCustomLength(e.target.value)}
-                    required
-                  >
-                    <option value="" disabled>
-                      Select length
-                    </option>
-                    <option value="1 Quarter">1 Quarter</option>
-                    <option value="1 Semester">1 Semester (2 Quarters)</option>
-                    <option value="2 Semesters">
-                      2 Semesters (4 Quarters)
-                    </option>
-                  </select>
-                </label>
-
-                <label className="field">
-                  <span className="field-label">
-                    Format <span className="field-req">*</span>
-                  </span>
-                  <select
-                    className="field-input"
-                    value={customFormat}
-                    onChange={(e) => setCustomFormat(e.target.value)}
-                    required
-                  >
-                    <option value="" disabled>
-                      Select format
-                    </option>
-                    <option value="Block">Block (2 periods)</option>
-                    <option value="Skinny">Skinny (1 period)</option>
-                    <option value="SuperBlock">SuperBlock (4 periods)</option>
-                  </select>
-                </label>
-              </div>
-            )}
-
-            <label className="field">
-              <span className="field-label">Department Color (optional)</span>
-              <select
-                className="field-input"
-                value={customTag}
-                onChange={(e) => setCustomTag(e.target.value)}
-              >
-                <option value="">Default (neutral)</option>
-                {tags.map((t) => (
-                  <option key={t.id} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="modal-foot">
-              <button
-                type="button"
-                className="btn btn--secondary"
-                onClick={() => setIsCustomOpen(false)}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="btn btn--primary">
-                {editingCustomId ? (
-                  <span>Save Changes</span>
-                ) : (
-                  <>
-                    <PlusIcon />
-                    <span>Add to Grade {targetGradeForAdd}</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
       </dialog>
     </div>
   );

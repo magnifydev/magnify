@@ -5,12 +5,14 @@ import {
   getSchoolDays,
   normalizeSchoolCalendar,
 } from '../utils/schoolSchedule';
+import { ConfirmDialog } from './ConfirmDialog';
 import { CloseIcon } from './Icons';
 import { ChangeEvent, FC, FormEvent, useEffect, useRef, useState } from 'react';
 
 interface CalendarSettingsProps {
   calendars: SchoolCalendar[];
   onSave: (calendar: SchoolCalendar) => Promise<void>;
+  onDelete?: (schoolYear: string) => Promise<void>;
   onNotify: (message: string, isError?: boolean) => void;
 }
 
@@ -219,10 +221,13 @@ const CalendarReviewDialog: FC<ReviewDialogProps> = ({
 export const CalendarSettings: FC<CalendarSettingsProps> = ({
   calendars,
   onSave,
+  onDelete,
   onNotify,
 }) => {
   const [isReading, setIsReading] = useState(false);
   const [parsed, setParsed] = useState<SchoolCalendar | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -259,6 +264,20 @@ export const CalendarSettings: FC<CalendarSettingsProps> = ({
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete || !onDelete) return;
+    setIsDeleting(true);
+    try {
+      await onDelete(pendingDelete);
+      onNotify(`Removed the ${pendingDelete} calendar`);
+      setPendingDelete(null);
+    } catch {
+      onNotify('Failed to remove calendar. Please try again.', true);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="manage-tags-section calendar-settings">
       <div>
@@ -267,9 +286,37 @@ export const CalendarSettings: FC<CalendarSettingsProps> = ({
           Import the district PDF each year. Students need it to export their
           plan to a calendar.
         </p>
-        <p className="calendar-settings-years">
-          {calendars.map((c) => c.schoolYear).join(', ') || 'None yet'}
-        </p>
+        {calendars.length === 0 ? (
+          <p className="calendar-settings-years">None yet</p>
+        ) : (
+          <ul
+            className="calendar-year-list"
+            aria-label="Saved school calendars"
+          >
+            {calendars.map((c) => (
+              <li key={c.schoolYear} className="calendar-year-pill">
+                <button
+                  type="button"
+                  className="calendar-year-edit"
+                  aria-label={`Edit ${c.schoolYear} calendar`}
+                  onClick={() => setParsed(c)}
+                >
+                  {c.schoolYear}
+                </button>
+                {onDelete && (
+                  <button
+                    type="button"
+                    className="calendar-year-remove"
+                    aria-label={`Remove ${c.schoolYear} calendar`}
+                    onClick={() => setPendingDelete(c.schoolYear)}
+                  >
+                    <CloseIcon />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <label
         className={`btn btn--secondary calendar-import ${
@@ -294,6 +341,16 @@ export const CalendarSettings: FC<CalendarSettingsProps> = ({
           onCancel={() => setParsed(null)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={pendingDelete !== null}
+        title={`Remove ${pendingDelete ?? ''} calendar?`}
+        message="Students will no longer be able to export plans using this school year's dates until it is imported again."
+        confirmLabel="Remove"
+        isBusy={isDeleting}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

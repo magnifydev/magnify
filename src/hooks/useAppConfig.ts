@@ -146,10 +146,24 @@ export const useAppConfig = () => {
     }));
   }, []);
 
+  const deleteSchoolCalendar = useCallback(async (schoolYear: string) => {
+    await update(ref(db, 'config/schoolCalendars'), {
+      [schoolYear]: null,
+    });
+    hasLocalWriteRef.current = true;
+    setConfig((prev) => ({
+      ...prev,
+      schoolCalendars: prev.schoolCalendars.filter(
+        (c) => c.schoolYear !== schoolYear
+      ),
+    }));
+  }, []);
+
   return {
     config,
     tagIdToValue,
     updateAppConfig,
     saveSchoolCalendar,
+    deleteSchoolCalendar,
   };
 };

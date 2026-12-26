@@ -18,6 +18,9 @@ const ToastComponent: FC<ToastProps> = ({ toast, onDismiss }) => {
   useEffect(() => {
     const el = ref.current;
     if (!el || !toast || typeof el.showPopover !== 'function') return;
+    // Only promote to the top layer when a modal <dialog> is open; avoids iOS Safari
+    // top-layer address-bar backdrop glitches during normal page use.
+    if (!document.querySelector('dialog[open]')) return;
     el.setAttribute('popover', 'manual');
     try {
       el.showPopover();

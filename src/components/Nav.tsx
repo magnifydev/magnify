@@ -1,13 +1,11 @@
-import { links } from '../data';
 import {
   CalendarIcon,
   DocumentIcon,
-  GitHubIcon,
   InfoIcon,
   LayoutGridIcon,
-  MailIcon,
   SlidersIcon,
 } from './Icons';
+import { InstallAppButton } from './InstallAppButton';
 import {
   FC,
   memo,
@@ -24,19 +22,19 @@ interface NavProps {
   activeView: ActiveView;
   authLevel: number;
   onSelectView: (view: ActiveView) => void;
-  onOpenContact: () => void;
+  onNotify: (message: string, isError?: boolean) => void;
 }
 
 /**
  * Single responsive navigation shell:
  * - Desktop (>= 768px): red sticky rail with a smooth sliding connected white tab
- * - Mobile (< 768px): clean bottom navigation bar with safe-area padding
+ * - Mobile (< 768px): floating bottom pill that collapses into the Magnify logo on scroll down
  */
 const NavComponent: FC<NavProps> = ({
   activeView,
   authLevel,
   onSelectView,
-  onOpenContact,
+  onNotify,
 }) => {
   const coursesRef = useRef<HTMLButtonElement>(null);
   const plannerRef = useRef<HTMLButtonElement>(null);
@@ -44,6 +42,13 @@ const NavComponent: FC<NavProps> = ({
   const manageRef = useRef<HTMLButtonElement>(null);
   const infoRef = useRef<HTMLButtonElement>(null);
   const hasPositionedRef = useRef(false);
+  const lastScrollYRef = useRef(0);
+  const lastWidthRef = useRef(
+    typeof window !== 'undefined' ? window.innerWidth : 0
+  );
+  const resizeTimerRef = useRef<number | null>(null);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
   const [indicator, setIndicator] = useState<{
     top: number;
     height: number;
@@ -86,18 +91,89 @@ const NavComponent: FC<NavProps> = ({
   }, [authLevel, syncIndicator]);
 
   useEffect(() => {
-    window.addEventListener('resize', syncIndicator, { passive: true });
-    return () => window.removeEventListener('resize', syncIndicator);
+    const handleResize = () => {
+      // Ignore vertical-only resizes (e.g. iOS Safari's address bar collapsing on scroll)
+      // so scroll-collapse transitions are not cancelled mid-flight.
+      const nextWidth = window.innerWidth;
+      if (nextWidth !== lastWidthRef.current) {
+        lastWidthRef.current = nextWidth;
+        setIsResizing(true);
+        if (resizeTimerRef.current !== null) {
+          window.clearTimeout(resizeTimerRef.current);
+        }
+        resizeTimerRef.current = window.setTimeout(() => {
+          resizeTimerRef.current = null;
+          setIsResizing(false);
+        }, 150);
+        if (nextWidth >= 540) {
+          setIsCollapsed(false);
+        }
+      }
+      syncIndicator();
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (resizeTimerRef.current !== null) {
+        window.clearTimeout(resizeTimerRef.current);
+      }
+    };
   }, [syncIndicator]);
 
+  useEffect(() => {
+    setIsCollapsed(false);
+  }, [activeView]);
+
+  useEffect(() => {
+    let rafId: number | null = null;
+    lastScrollYRef.current = window.scrollY;
+    const update = () => {
+      rafId = null;
+      if (window.innerWidth >= 540) {
+        setIsCollapsed(false);
+        return;
+      }
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const y = Math.min(Math.max(0, window.scrollY), maxScroll);
+      const delta = y - lastScrollYRef.current;
+      if (y <= 40 || delta < -12) {
+        setIsCollapsed(false);
+      } else if (y > 80 && delta > 12) {
+        setIsCollapsed(true);
+      }
+      lastScrollYRef.current = y;
+    };
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
-    <nav className="app-nav" aria-label="Primary navigation">
+    <nav
+      className={`app-nav ${isCollapsed ? 'is-collapsed' : ''} ${
+        isResizing ? 'is-resizing' : ''
+      }`}
+      aria-label="Primary navigation"
+    >
       <button
         type="button"
         className="app-nav-brand"
-        onClick={() => onSelectView('courses')}
-        aria-label="Linn-Mar Magnify home"
-        title="Linn-Mar Magnify"
+        onClick={() => {
+          if (isCollapsed) setIsCollapsed(false);
+          else onSelectView('courses');
+        }}
+        aria-label={isCollapsed ? 'Expand navigation' : 'Linn-Mar Magnify home'}
+        aria-expanded={!isCollapsed}
+        title={isCollapsed ? 'Expand navigation' : 'Linn-Mar Magnify'}
       >
         <img
           src={`${process.env.PUBLIC_URL || ''}/favicon.svg`}
@@ -106,104 +182,91 @@ const NavComponent: FC<NavProps> = ({
         />
       </button>
 
-      <div className="app-nav-group">
-        <span
-          className={`app-nav-indicator ${indicator.ready ? 'is-ready' : ''}`}
-          aria-hidden="true"
-          style={{
-            height: `${indicator.height}px`,
-            transform: `translateY(${indicator.top}px)`,
-          }}
-        />
+      <div className="app-nav-collapse">
+        <div className="app-nav-group">
+          <span
+            className={`app-nav-indicator ${indicator.ready ? 'is-ready' : ''}`}
+            aria-hidden="true"
+            style={{
+              height: `${indicator.height}px`,
+              transform: `translateY(${indicator.top}px)`,
+            }}
+          />
 
-        <button
-          ref={coursesRef}
-          type="button"
-          className={`app-nav-item ${
-            activeView === 'courses' ? 'is-active' : ''
-          }`}
-          aria-current={activeView === 'courses' ? 'page' : undefined}
-          onClick={() => onSelectView('courses')}
-          title="Courses"
-        >
-          <LayoutGridIcon />
-          <span className="app-nav-label">Courses</span>
-        </button>
-
-        <button
-          ref={plannerRef}
-          type="button"
-          className={`app-nav-item ${
-            activeView === 'planner' ? 'is-active' : ''
-          }`}
-          aria-current={activeView === 'planner' ? 'page' : undefined}
-          onClick={() => onSelectView('planner')}
-          title="4-Year Planner"
-        >
-          <CalendarIcon />
-          <span className="app-nav-label">Planner</span>
-        </button>
-
-        <button
-          ref={pdfRef}
-          type="button"
-          className={`app-nav-item ${activeView === 'pdf' ? 'is-active' : ''}`}
-          aria-current={activeView === 'pdf' ? 'page' : undefined}
-          onClick={() => onSelectView('pdf')}
-          title="Official Program of Studies PDF"
-        >
-          <DocumentIcon />
-          <span className="app-nav-label">PDF</span>
-        </button>
-
-        {authLevel === 5 && (
           <button
-            ref={manageRef}
+            ref={coursesRef}
             type="button"
             className={`app-nav-item ${
-              activeView === 'manage' ? 'is-active' : ''
+              activeView === 'courses' ? 'is-active' : ''
             }`}
-            aria-current={activeView === 'manage' ? 'page' : undefined}
-            onClick={() => onSelectView('manage')}
-            title="Catalog Studio: manage courses & updates"
+            aria-current={activeView === 'courses' ? 'page' : undefined}
+            onClick={() => onSelectView('courses')}
+            title="Courses"
           >
-            <SlidersIcon />
-            <span className="app-nav-label">Manage</span>
+            <LayoutGridIcon />
+            <span className="app-nav-label">Courses</span>
           </button>
-        )}
 
-        <button
-          ref={infoRef}
-          type="button"
-          className={`app-nav-item ${activeView === 'info' ? 'is-active' : ''}`}
-          aria-current={activeView === 'info' ? 'page' : undefined}
-          onClick={() => onSelectView('info')}
-          title="Info"
-        >
-          <InfoIcon />
-          <span className="app-nav-label">Info</span>
-        </button>
+          <button
+            ref={plannerRef}
+            type="button"
+            className={`app-nav-item ${
+              activeView === 'planner' ? 'is-active' : ''
+            }`}
+            aria-current={activeView === 'planner' ? 'page' : undefined}
+            onClick={() => onSelectView('planner')}
+            title="4-Year Planner"
+          >
+            <CalendarIcon />
+            <span className="app-nav-label">Planner</span>
+          </button>
 
-        <button
-          type="button"
-          className="app-nav-item"
-          onClick={onOpenContact}
-          title="Contact"
-        >
-          <MailIcon />
-          <span className="app-nav-label">Contact</span>
-        </button>
+          <button
+            ref={pdfRef}
+            type="button"
+            className={`app-nav-item ${
+              activeView === 'pdf' ? 'is-active' : ''
+            }`}
+            aria-current={activeView === 'pdf' ? 'page' : undefined}
+            onClick={() => onSelectView('pdf')}
+            title="Official Program of Studies PDF"
+          >
+            <DocumentIcon />
+            <span className="app-nav-label">PDF</span>
+          </button>
 
-        <a
-          href={links.github}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="app-nav-item app-nav-item--secondary"
-          title="GitHub"
-        >
-          <GitHubIcon />
-          <span className="app-nav-label">GitHub</span>
-        </a>
+          {authLevel === 5 && (
+            <button
+              ref={manageRef}
+              type="button"
+              className={`app-nav-item ${
+                activeView === 'manage' ? 'is-active' : ''
+              }`}
+              aria-current={activeView === 'manage' ? 'page' : undefined}
+              onClick={() => onSelectView('manage')}
+              title="Catalog Studio: manage courses & updates"
+            >
+              <SlidersIcon />
+              <span className="app-nav-label">Manage</span>
+            </button>
+          )}
+
+          <button
+            ref={infoRef}
+            type="button"
+            className={`app-nav-item ${
+              activeView === 'info' ? 'is-active' : ''
+            }`}
+            aria-current={activeView === 'info' ? 'page' : undefined}
+            onClick={() => onSelectView('info')}
+            title="Info"
+          >
+            <InfoIcon />
+            <span className="app-nav-label">Info</span>
+          </button>
+
+          <InstallAppButton onNotify={onNotify} />
+        </div>
       </div>
     </nav>
   );

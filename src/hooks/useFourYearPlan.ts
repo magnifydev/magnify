@@ -399,7 +399,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         if (!slot1) {
           return {
             ok: false,
-            reason: `No open slot for ${course.coursename} in Grade ${grade}.`,
+            reason: `No open slot for ${course.coursename} in ${grade}th.`,
           };
         }
 
@@ -428,7 +428,7 @@ export const useFourYearPlan = (uid?: string | null) => {
             ok: false,
             reason: `No open ${
               sem2Periods === 2 ? 'Block' : 'Skinny'
-            } slot for 2nd semester of ${course.coursename} in Grade ${grade}.`,
+            } slot for 2nd semester of ${course.coursename} in ${grade}th.`,
           };
         }
 
@@ -528,7 +528,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
         return {
           ok: false,
-          reason: `No open period fits all required quarters for ${course.coursename} in Grade ${grade}.`,
+          reason: `No open period fits all required quarters for ${course.coursename} in ${grade}th.`,
         };
       }
 
@@ -621,9 +621,23 @@ export const useFourYearPlan = (uid?: string | null) => {
           return { ok: true, splitCount: splitParts.length };
         }
 
+        const formatLabel =
+          spanPeriods === 4
+            ? 'SuperBlock'
+            : spanPeriods === 2
+            ? 'Block'
+            : 'Skinny';
+        const lengthLabel =
+          spanQuarters === 4
+            ? 'full-year'
+            : spanQuarters === 3
+            ? '3-quarter'
+            : spanQuarters === 2
+            ? '1-semester'
+            : '1-quarter';
         return {
           ok: false,
-          reason: `No open ${spanPeriods}-period × ${spanQuarters}-quarter slot left in Grade ${grade}.`,
+          reason: `No open ${lengthLabel} ${formatLabel} slot left in ${grade}th.`,
         };
       }
 
@@ -661,9 +675,6 @@ export const useFourYearPlan = (uid?: string | null) => {
 
       const nextSpanPeriods = next.spanPeriods ?? existing.spanPeriods;
       const snappedPeriod = snapStartPeriod(next.startPeriod, nextSpanPeriods);
-      const effectiveSpanPeriods: 1 | 2 | 3 | 4 = isSpecialPeriod(snappedPeriod)
-        ? 1
-        : nextSpanPeriods;
       const nextCredits =
         next.credits !== undefined &&
         Number.isFinite(next.credits) &&
@@ -676,7 +687,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         startQuarter: next.startQuarter,
         startPeriod: snappedPeriod,
         spanQuarters: next.spanQuarters ?? existing.spanQuarters,
-        spanPeriods: effectiveSpanPeriods,
+        spanPeriods: nextSpanPeriods,
         credits: nextCredits,
       };
 
