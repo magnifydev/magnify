@@ -1232,6 +1232,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                 if (!res.ok) onNotify(res.reason || 'Conflict.', true);
               }}
             >
+              {/* Only Skinny (1), Block (2), and SuperBlock (4) are supported; no 3-period backwards compatibility during development. */}
               <option value={1}>1 (Skinny)</option>
               <option value={2}>2 (Block)</option>
               <option value={4}>4 (SuperBlock)</option>

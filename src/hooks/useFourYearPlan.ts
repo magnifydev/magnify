@@ -196,10 +196,15 @@ export const useFourYearPlan = (uid?: string | null) => {
           (normalized.updatedAt &&
             normalized.updatedAt > planRef.current.updatedAt)
         ) {
-          historyRef.current = [];
-          redoRef.current = [];
-          setCanUndo(false);
-          setCanRedo(false);
+          const itemsChanged =
+            JSON.stringify(normalized.items) !==
+            JSON.stringify(planRef.current.items);
+          if (itemsChanged) {
+            historyRef.current = [];
+            redoRef.current = [];
+            setCanUndo(false);
+            setCanRedo(false);
+          }
           planRef.current = normalized;
           setPlan(normalized);
         }
