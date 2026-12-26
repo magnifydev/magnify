@@ -14,7 +14,7 @@ const STOP_WORDS = new Set([
   'or',
   'the',
   'to',
-  'with'
+  'with',
 ]);
 
 /**
@@ -72,7 +72,7 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   i: ['1'],
   ii: ['2'],
   iii: ['3'],
-  iv: ['4']
+  iv: ['4'],
 };
 
 const MULTI_WORD_PHRASES: ReadonlyArray<[string, string[]]> = [
@@ -88,7 +88,7 @@ const MULTI_WORD_PHRASES: ReadonlyArray<[string, string[]]> = [
   ['ap gov', ['advanced placement', 'government']],
   ['ap psych', ['advanced placement', 'psychology']],
   ['ap stat', ['advanced placement', 'statistics']],
-  ['ap stats', ['advanced placement', 'statistics']]
+  ['ap stats', ['advanced placement', 'statistics']],
 ];
 
 export interface SearchDocument {
@@ -154,7 +154,7 @@ export const buildSearchDocument = (
       course.grading ?? '',
       course.prerequisites ?? '',
       course.corequisite ?? '',
-      course.subsequent ?? ''
+      course.subsequent ?? '',
     ].join(' ')
   );
   const bodyText = cleanText(
@@ -162,7 +162,7 @@ export const buildSearchDocument = (
       course.description,
       course.considerations ?? '',
       course.courses ?? '',
-      course.fees ?? ''
+      course.fees ?? '',
     ].join(' ')
   );
 
@@ -177,7 +177,7 @@ export const buildSearchDocument = (
     metaText,
     bodyText,
     bodyTokens: Array.from(new Set(tokenize(`${metaText} ${bodyText}`))),
-    keyText: cleanText(decodeURIComponent(key).replaceAll('-', ' '))
+    keyText: cleanText(decodeURIComponent(key).replaceAll('-', ' ')),
   };
 };
 

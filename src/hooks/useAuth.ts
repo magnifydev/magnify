@@ -6,7 +6,7 @@ import {
   signInWithPopup,
   signOut,
   updateProfile,
-  User
+  User,
 } from 'firebase/auth';
 import { child, get, ref } from 'firebase/database';
 import { useCallback, useEffect, useState } from 'react';
@@ -95,7 +95,7 @@ export const useAuth = (
         ) {
           await updateProfile(result.user, {
             displayName: freshName || result.user.displayName,
-            photoURL: freshPhoto || result.user.photoURL
+            photoURL: freshPhoto || result.user.photoURL,
           });
           setUser(auth.currentUser);
         }

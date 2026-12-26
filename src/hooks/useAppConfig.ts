@@ -3,7 +3,7 @@ import { links, TagDefinition, TAGS } from '../data';
 import { SchoolCalendar } from '../types';
 import {
   findCalendarProblems,
-  normalizeSchoolCalendar
+  normalizeSchoolCalendar,
 } from '../utils/schoolSchedule';
 import { get, ref, update } from 'firebase/database';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -53,7 +53,7 @@ const DEFAULT_CONFIG: AppConfig = {
   schoolYear: links.schoolYear,
   programOfStudiesPDF: links.programOfStudiesPDF,
   tags: [...TAGS],
-  schoolCalendars: []
+  schoolCalendars: [],
 };
 
 export const useAppConfig = () => {
@@ -73,7 +73,7 @@ export const useAppConfig = () => {
           tags: normalizeTags(remote.tags),
           schoolCalendars: readCalendars(remote.schoolCalendars),
           updatedAt: remote.updatedAt,
-          updatedBy: remote.updatedBy
+          updatedBy: remote.updatedBy,
         });
       })
       .catch(() => {
@@ -112,7 +112,7 @@ export const useAppConfig = () => {
           next.programOfStudiesPDF?.trim() || config.programOfStudiesPDF,
         tags: next.tags ? normalizeTags(next.tags) : config.tags,
         updatedAt: new Date().toISOString(),
-        ...(updatedBy ? { updatedBy } : {})
+        ...(updatedBy ? { updatedBy } : {}),
       };
       await update(ref(db, 'config'), payload);
       setConfig((prev) => ({ ...prev, ...payload }));
@@ -122,7 +122,7 @@ export const useAppConfig = () => {
 
   const saveSchoolCalendar = useCallback(async (calendar: SchoolCalendar) => {
     await update(ref(db, 'config/schoolCalendars'), {
-      [calendar.schoolYear]: calendar
+      [calendar.schoolYear]: calendar,
     });
     setConfig((prev) => ({
       ...prev,
@@ -130,8 +130,8 @@ export const useAppConfig = () => {
         ...prev.schoolCalendars.filter(
           (c) => c.schoolYear !== calendar.schoolYear
         ),
-        calendar
-      ].sort(bySchoolYear)
+        calendar,
+      ].sort(bySchoolYear),
     }));
   }, []);
 
@@ -139,6 +139,6 @@ export const useAppConfig = () => {
     config,
     tagIdToValue,
     updateAppConfig,
-    saveSchoolCalendar
+    saveSchoolCalendar,
   };
 };

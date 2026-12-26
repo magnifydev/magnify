@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const BREAKPOINTS = [
   { query: '(min-width: 1401px)', columns: 4 },
   { query: '(min-width: 1101px)', columns: 3 },
-  { query: '(min-width: 801px)', columns: 2 }
+  { query: '(min-width: 801px)', columns: 2 },
 ] as const;
 
 const getCurrentColumns = (): number => {

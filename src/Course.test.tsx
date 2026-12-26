@@ -14,7 +14,7 @@ const sampleCourse: CourseType = {
   prerequisites: 'Biology',
   fees: '$25',
   description: 'A rigorous college-level biology course.',
-  tags: ['Science', 'Advanced Placement']
+  tags: ['Science', 'Advanced Placement'],
 };
 
 const sampleKey = 'advanced-placement-biology-1-%26-2';
@@ -39,7 +39,7 @@ describe('Course card', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /Edit Advanced Placement Biology 1 & 2/i
+        name: /Edit Advanced Placement Biology 1 & 2/i,
       })
     );
 
@@ -89,7 +89,7 @@ describe('Course card', () => {
       ...sampleCourse,
       prerequisites: 'None',
       considerations: 'None.',
-      fees: 'N/A'
+      fees: 'N/A',
     };
 
     render(
@@ -141,10 +141,10 @@ describe('CourseEditorDrawer', () => {
     expect(screen.getByText(/All changes saved/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Fees/i), {
-      target: { value: '' }
+      target: { value: '' },
     });
     fireEvent.change(screen.getByLabelText(/Course description/i), {
-      target: { value: 'Updated biology description.' }
+      target: { value: 'Updated biology description.' },
     });
 
     expect(screen.getByText(/Unsaved changes/i)).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe('CourseEditorDrawer', () => {
       sampleKey,
       expect.objectContaining({
         fees: '',
-        description: 'Updated biology description.'
+        description: 'Updated biology description.',
       })
     );
     expect(onClose).toHaveBeenCalled();
@@ -201,7 +201,7 @@ describe('CourseEditorDrawer', () => {
     );
 
     fireEvent.change(screen.getByLabelText(/Fees/i), {
-      target: { value: '$40' }
+      target: { value: '$40' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
 

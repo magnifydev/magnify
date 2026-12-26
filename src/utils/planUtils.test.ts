@@ -3,7 +3,7 @@ import {
   PERIOD_EARLY,
   PERIOD_FLEX_AM,
   PERIOD_FLEX_PM,
-  PlannedCourse
+  PlannedCourse,
 } from '../types';
 import {
   findFirstOpenSlot,
@@ -19,7 +19,7 @@ import {
   parseQuarterSegments,
   snapStartPeriod,
   splitPlannedCourse,
-  sumCredits
+  sumCredits,
 } from './planUtils';
 
 describe('planUtils', () => {
@@ -53,8 +53,8 @@ describe('planUtils', () => {
         startQuarter: 1,
         spanQuarters: 2,
         startPeriod: 1,
-        spanPeriods: 2
-      }
+        spanPeriods: 2,
+      },
     ];
 
     expect(
@@ -63,7 +63,7 @@ describe('planUtils', () => {
         startQuarter: 2,
         spanQuarters: 2,
         startPeriod: 2,
-        spanPeriods: 1
+        spanPeriods: 1,
       })
     ).toBe(true);
 
@@ -74,14 +74,14 @@ describe('planUtils', () => {
         startQuarter: 1,
         spanQuarters: 2,
         startPeriod: 1,
-        spanPeriods: 2
+        spanPeriods: 2,
       })
     ).toBe(false);
 
     // First open 2-period × 2-quarter slot in Grade 9 is Q3 P1
     expect(findFirstOpenSlot(items, 9, 2, 2)).toEqual({
       startQuarter: 3,
-      startPeriod: 1
+      startPeriod: 1,
     });
   });
 
@@ -103,7 +103,7 @@ describe('planUtils', () => {
           spanPeriods: 2,
           length: '2 Quarters',
           format: 'Block',
-          primaryTag: 'Science'
+          primaryTag: 'Science',
         },
         {
           id: 'b',
@@ -118,9 +118,9 @@ describe('planUtils', () => {
           spanPeriods: 2,
           length: '2 Quarters',
           format: 'Block',
-          primaryTag: 'Science'
-        }
-      ]
+          primaryTag: 'Science',
+        },
+      ],
     };
 
     expect(sumCredits(plan.items)).toBe(20);
@@ -163,7 +163,7 @@ describe('planUtils', () => {
       startQuarter: 1,
       spanQuarters: 4,
       startPeriod: 5,
-      spanPeriods: 1
+      spanPeriods: 1,
     })!;
 
     expect(sem1.startQuarter).toBe(1);
@@ -193,35 +193,35 @@ describe('planUtils', () => {
       )
     ).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(
       parseQuarterSegments("3 quarters (doesn't meet 2nd quarter)")
     ).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(parseQuarterSegments('First, third, and fourth quarters')).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(parseQuarterSegments('Q1, Q3, Q4')).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(
       parseQuarterSegments("3 quarters (doesn't meet 2nd quarter)")
     ).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(parseQuarterSegments('First, third, and fourth quarters')).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(parseQuarterSegments('Q1, Q3, Q4')).toEqual([
       { startQuarter: 1, spanQuarters: 1 },
-      { startQuarter: 3, spanQuarters: 2 }
+      { startQuarter: 3, spanQuarters: 2 },
     ]);
     expect(parseQuarterSegments('2 Semesters')).toBeNull();
   });
@@ -243,7 +243,7 @@ describe('planUtils', () => {
       spanQuarters: 1,
       startPeriod: PERIOD_FLEX_AM,
       spanPeriods: 1,
-      format: 'Flex period'
+      format: 'Flex period',
     };
 
     // Overlaps in Flex AM Q1
@@ -253,7 +253,7 @@ describe('planUtils', () => {
         startQuarter: 1,
         spanQuarters: 1,
         startPeriod: PERIOD_FLEX_AM,
-        spanPeriods: 1
+        spanPeriods: 1,
       })
     ).toBe(true);
     // Does NOT overlap Flex PM or Early or P1
@@ -263,7 +263,7 @@ describe('planUtils', () => {
         startQuarter: 1,
         spanQuarters: 1,
         startPeriod: PERIOD_FLEX_PM,
-        spanPeriods: 1
+        spanPeriods: 1,
       })
     ).toBe(false);
     expect(
@@ -272,7 +272,7 @@ describe('planUtils', () => {
         startQuarter: 1,
         spanQuarters: 1,
         startPeriod: PERIOD_EARLY,
-        spanPeriods: 1
+        spanPeriods: 1,
       })
     ).toBe(false);
     expect(
@@ -281,7 +281,7 @@ describe('planUtils', () => {
         startQuarter: 1,
         spanQuarters: 1,
         startPeriod: 1,
-        spanPeriods: 1
+        spanPeriods: 1,
       })
     ).toBe(false);
   });

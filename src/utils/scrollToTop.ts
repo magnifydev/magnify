@@ -4,6 +4,6 @@ export const scrollToTop = (): void => {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({
     top: 0,
-    behavior: prefersReduced ? 'auto' : 'smooth'
+    behavior: prefersReduced ? 'auto' : 'smooth',
   });
 };

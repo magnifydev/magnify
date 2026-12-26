@@ -11,7 +11,7 @@ interface ContactFormProps {
 const ContactFormComponent: FC<ContactFormProps> = ({
   isOpen,
   onClose,
-  onNotify
+  onNotify,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
@@ -59,13 +59,13 @@ const ContactFormComponent: FC<ContactFormProps> = ({
           method: 'POST',
           headers: {
             Accept: 'application/json',
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
           },
           body: JSON.stringify({
             name: name.trim(),
             email: email.trim(),
-            message: message.trim()
-          })
+            message: message.trim(),
+          }),
         });
         const data = (await response.json()) as {
           message?: string;

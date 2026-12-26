@@ -34,7 +34,7 @@ export const GRADE_LABELS: Readonly<Record<GradeYear, string>> = {
   9: 'Freshman · 9th',
   10: 'Sophomore · 10th',
   11: 'Junior · 11th',
-  12: 'Senior · 12th'
+  12: 'Senior · 12th',
 };
 export const QUARTERS: readonly Quarter[] = [1, 2, 3, 4];
 export const PERIOD_COUNT = 8;
@@ -70,7 +70,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'early',
     block: null,
     start: '07:50',
-    end: '08:30'
+    end: '08:30',
   },
   {
     period: PERIOD_FLEX_AM,
@@ -78,7 +78,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'flex',
     block: null,
     start: '08:15',
-    end: '08:45'
+    end: '08:45',
   },
   {
     period: 1,
@@ -86,7 +86,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 1,
     start: '09:00',
-    end: '09:45'
+    end: '09:45',
   },
   {
     period: 2,
@@ -94,7 +94,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 1,
     start: '09:50',
-    end: '10:30'
+    end: '10:30',
   },
   {
     period: 3,
@@ -102,7 +102,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 2,
     start: '10:35',
-    end: '11:15'
+    end: '11:15',
   },
   {
     period: 4,
@@ -110,7 +110,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 2,
     start: '11:20',
-    end: '12:00'
+    end: '12:00',
   },
   {
     period: 5,
@@ -118,7 +118,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 3,
     start: '12:05',
-    end: '12:45'
+    end: '12:45',
   },
   {
     period: 6,
@@ -126,7 +126,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 3,
     start: '13:15',
-    end: '13:55'
+    end: '13:55',
   },
   {
     period: 7,
@@ -134,7 +134,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 4,
     start: '14:00',
-    end: '14:40'
+    end: '14:40',
   },
   {
     period: 8,
@@ -142,7 +142,7 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'regular',
     block: 4,
     start: '14:45',
-    end: '15:25'
+    end: '15:25',
   },
   {
     period: PERIOD_FLEX_PM,
@@ -150,8 +150,8 @@ export const PLANNER_ROWS: readonly PlannerRowDef[] = [
     kind: 'flex',
     block: null,
     start: '15:30',
-    end: '16:00'
-  }
+    end: '16:00',
+  },
 ];
 
 export const isSpecialPeriod = (period: number): boolean =>

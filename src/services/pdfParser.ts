@@ -3,7 +3,7 @@ import { CourseDataType, CourseType } from '../types';
 import { ALLOWED_TAGS, normalizeParsedCourse } from '../utils/catalogDiff';
 import {
   extractExactCourseIds,
-  normalizeCourseIdForMatch
+  normalizeCourseIdForMatch,
 } from '../utils/courseUtils';
 import {
   batchCoursePages,
@@ -14,7 +14,7 @@ import {
   inferTagsFromCourseId,
   isCourseDescriptionPage,
   orderPageItems,
-  TextItemLike
+  TextItemLike,
 } from '../utils/pdfTextExtractor';
 import type { PDFDocument as PDFDocumentType } from 'pdf-lib';
 
@@ -118,7 +118,7 @@ export const splitSectionsIntoChunks = (
         name,
         startPage: start,
         endPage: end,
-        defaultTags: section.defaultTags ?? []
+        defaultTags: section.defaultTags ?? [],
       });
       continue;
     }
@@ -135,7 +135,7 @@ export const splitSectionsIntoChunks = (
         name: `${name} (${idx + 1}/${ranges.length})`,
         startPage: rStart,
         endPage: rEnd,
-        defaultTags: section.defaultTags ?? []
+        defaultTags: section.defaultTags ?? [],
       });
     });
   }
@@ -174,7 +174,7 @@ const areCourseNamesCompatible = (a: string, b: string): boolean => {
     'venture',
     'kcc',
     'kirkwood',
-    'pltw'
+    'pltw',
   ]);
   const tokens = (name: string) =>
     new Set(
@@ -260,7 +260,7 @@ export const mergeParsedCourse = (
     'subsequent',
     'fees',
     'considerations',
-    'courses'
+    'courses',
   ];
   for (const field of fillFields) {
     if (!next[field] && secondary[field]) {
@@ -313,8 +313,8 @@ const slicePdfToPart = async (
     type: 'inlineData' as const,
     inlineData: {
       data: uint8ToBase64(chunkBytes),
-      mimeType: 'application/pdf'
-    }
+      mimeType: 'application/pdf',
+    },
   };
 };
 
@@ -484,7 +484,7 @@ const extractPagesWithPdfJs = async (
           x: typeof transform[4] === 'number' ? transform[4] : 0,
           y: typeof transform[5] === 'number' ? transform[5] : 0,
           width: typeof raw.width === 'number' ? raw.width : 0,
-          height: typeof raw.height === 'number' ? raw.height : 0
+          height: typeof raw.height === 'number' ? raw.height : 0,
         });
       }
 
@@ -588,7 +588,7 @@ export const parseProgramOfStudiesPdf = async (
       completedSections,
       avgSectionMs,
       warnings: [...warnings],
-      logs: [...logs]
+      logs: [...logs],
     });
   };
 
@@ -602,13 +602,13 @@ export const parseProgramOfStudiesPdf = async (
       inFlightCourses: 0,
       inFlightChars: 0,
       liveStatus: 'loading',
-      sections: []
+      sections: [],
     });
 
     const [arrayBuffer, resolvedModel, aiModule] = await Promise.all([
       file.arrayBuffer(),
       getAiModelName(),
-      import('firebase/ai')
+      import('firebase/ai'),
     ]);
     modelName = resolvedModel;
 
@@ -619,7 +619,7 @@ export const parseProgramOfStudiesPdf = async (
       getGenerativeModel,
       GoogleAIBackend,
       Schema,
-      ThinkingLevel
+      ThinkingLevel,
     } = aiModule;
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     const thinkingConfig = /^gemini-2\./.test(modelName)
@@ -634,54 +634,54 @@ export const parseProgramOfStudiesPdf = async (
               coursename: Schema.string(),
               courseid: Schema.string({
                 description:
-                  'Course number/code exactly as printed (e.g. "SCI210" or "SCI511 & SCI512")'
+                  'Course number/code exactly as printed (e.g. "SCI210" or "SCI511 & SCI512")',
               }),
               credits: Schema.string({
-                description: 'Credit number string (e.g. "5", "10", "15")'
+                description: 'Credit number string (e.g. "5", "10", "15")',
               }),
               length: Schema.string({
-                description: 'e.g. "1 Quarter", "2 Quarters", "1 Semester"'
+                description: 'e.g. "1 Quarter", "2 Quarters", "1 Semester"',
               }),
               format: Schema.string({
                 description:
-                  'e.g. "Block", "Skinny", "SuperBlock" (empty string if omitted)'
+                  'e.g. "Block", "Skinny", "SuperBlock" (empty string if omitted)',
               }),
               gradelevels: Schema.string({
-                description: 'e.g. "9-12", "10-12", "11-12"'
+                description: 'e.g. "9-12", "10-12", "11-12"',
               }),
               grading: Schema.string({
                 description:
-                  'Only if explicitly specified (e.g. "Credit/No Credit"), else empty string'
+                  'Only if explicitly specified (e.g. "Credit/No Credit"), else empty string',
               }),
               prerequisites: Schema.string({
-                description: 'Empty string if absent'
+                description: 'Empty string if absent',
               }),
               corequisite: Schema.string({
-                description: 'Empty string if absent'
+                description: 'Empty string if absent',
               }),
               subsequent: Schema.string({
-                description: 'Empty string if absent'
+                description: 'Empty string if absent',
               }),
               fees: Schema.string({
-                description: 'Empty string if absent'
+                description: 'Empty string if absent',
               }),
               considerations: Schema.string({
                 description:
-                  'Any considerations or special notes (empty string if absent)'
+                  'Any considerations or special notes (empty string if absent)',
               }),
               courses: Schema.string({
                 description:
-                  'For Venture/bundled strands listing included course IDs, else empty string'
+                  'For Venture/bundled strands listing included course IDs, else empty string',
               }),
               description: Schema.string(),
               tags: Schema.array({
                 items: Schema.string(),
-                description: `Choose strictly from: ${ALLOWED_TAGS.join(', ')}`
-              })
-            }
-          })
-        })
-      }
+                description: `Choose strictly from: ${ALLOWED_TAGS.join(', ')}`,
+              }),
+            },
+          }),
+        }),
+      },
     });
 
     const courseModel = getGenerativeModel(ai, {
@@ -690,8 +690,8 @@ export const parseProgramOfStudiesPdf = async (
         responseMimeType: 'application/json',
         responseSchema: courseSchema,
         temperature: 0,
-        ...(thinkingConfig ? { thinkingConfig } : {})
-      }
+        ...(thinkingConfig ? { thinkingConfig } : {}),
+      },
     });
 
     // Extract selectable text locally via pdf.js
@@ -711,7 +711,7 @@ export const parseProgramOfStudiesPdf = async (
             inFlightCourses: 0,
             inFlightChars: 0,
             liveStatus: 'loading',
-            sections: []
+            sections: [],
           });
         }
       );
@@ -776,7 +776,7 @@ export const parseProgramOfStudiesPdf = async (
         startPage: b.startPage,
         endPage: b.endPage,
         status: 'pending',
-        count: 0
+        count: 0,
       }));
 
       let lastRequestStartedAt = 0;
@@ -804,7 +804,7 @@ export const parseProgramOfStudiesPdf = async (
               inFlightCourses: 0,
               inFlightChars: 0,
               liveStatus: 'loading',
-              sections: [...sectionStates]
+              sections: [...sectionStates],
             });
             await delay(waitRemainingMs, signal);
           }
@@ -820,7 +820,7 @@ export const parseProgramOfStudiesPdf = async (
           inFlightCourses: 0,
           inFlightChars: 0,
           liveStatus: 'thinking',
-          sections: [...sectionStates]
+          sections: [...sectionStates],
         });
 
         try {
@@ -838,7 +838,9 @@ export const parseProgramOfStudiesPdf = async (
                   const text = await generateModelText(
                     courseModel,
                     [
-                      `${COURSE_EXTRACTION_INSTRUCTIONS('')}\n\n---\n${payload}`
+                      `${COURSE_EXTRACTION_INSTRUCTIONS(
+                        ''
+                      )}\n\n---\n${payload}`,
                     ],
                     signal
                   );
@@ -866,7 +868,7 @@ export const parseProgramOfStudiesPdf = async (
                     inFlightCourses: 0,
                     inFlightChars: 0,
                     liveStatus: 'retrying',
-                    sections: [...sectionStates]
+                    sections: [...sectionStates],
                   });
                 }
               );
@@ -948,7 +950,7 @@ export const parseProgramOfStudiesPdf = async (
               inFlightCourses: 0,
               inFlightChars: 0,
               liveStatus: 'thinking',
-              sections: [...sectionStates]
+              sections: [...sectionStates],
             });
             try {
               const waitMs =
@@ -962,7 +964,7 @@ export const parseProgramOfStudiesPdf = async (
                     ''
                   )}\n\nIMPORTANT: Specifically extract ONLY these missed courses (if they have full course descriptions below): ${missingIds.join(
                     ', '
-                  )}.\n\n---\n${batch.text}`
+                  )}.\n\n---\n${batch.text}`,
                 ],
                 signal
               );
@@ -1052,7 +1054,7 @@ export const parseProgramOfStudiesPdf = async (
         inFlightCourses: 0,
         inFlightChars: 0,
         liveStatus: 'done',
-        sections: [...sectionStates]
+        sections: [...sectionStates],
       });
 
       return {
@@ -1064,7 +1066,7 @@ export const parseProgramOfStudiesPdf = async (
         totalPages,
         skippedPages,
         modelName,
-        extractionMode: 'text'
+        extractionMode: 'text',
       };
     }
 
@@ -1075,7 +1077,7 @@ export const parseProgramOfStudiesPdf = async (
     const pdfLib = await import('pdf-lib');
     const { PDFDocument } = pdfLib;
     const sourceDoc = await PDFDocument.load(arrayBuffer, {
-      ignoreEncryption: true
+      ignoreEncryption: true,
     });
     const totalPages = sourceDoc.getPageCount();
 
@@ -1090,7 +1092,7 @@ export const parseProgramOfStudiesPdf = async (
       inFlightCourses: 0,
       inFlightChars: 0,
       liveStatus: 'loading',
-      sections: []
+      sections: [],
     });
 
     const tocPart = await slicePdfToPart(PDFDocument, sourceDoc, 1, tocEndPage);
@@ -1112,14 +1114,14 @@ export const parseProgramOfStudiesPdf = async (
       inFlightCourses: 0,
       inFlightChars: 0,
       liveStatus: 'thinking',
-      sections: []
+      sections: [],
     });
 
     const tocSchema = Schema.object({
       properties: {
         schoolYear: Schema.string({
           description:
-            'School year shown in the PDF title/cover if visible (e.g. "2027-2028"). Empty string if unsure.'
+            'School year shown in the PDF title/cover if visible (e.g. "2027-2028"). Empty string if unsure.',
         }),
         sections: Schema.array({
           description:
@@ -1127,26 +1129,26 @@ export const parseProgramOfStudiesPdf = async (
           items: Schema.object({
             properties: {
               name: Schema.string({
-                description: 'Department or program section name'
+                description: 'Department or program section name',
               }),
               startPage: Schema.integer({
                 description:
-                  '1-indexed PDF page number where this section starts'
+                  '1-indexed PDF page number where this section starts',
               }),
               endPage: Schema.integer({
                 description:
-                  '1-indexed PDF page number where this section ends (inclusive)'
+                  '1-indexed PDF page number where this section ends (inclusive)',
               }),
               defaultTags: Schema.array({
                 items: Schema.string(),
                 description: `Matching tags chosen strictly from: ${ALLOWED_TAGS.join(
                   ', '
-                )}`
-              })
-            }
-          })
-        })
-      }
+                )}`,
+              }),
+            },
+          }),
+        }),
+      },
     });
 
     const tocModel = getGenerativeModel(ai, {
@@ -1155,8 +1157,8 @@ export const parseProgramOfStudiesPdf = async (
         responseMimeType: 'application/json',
         responseSchema: tocSchema,
         temperature: 0,
-        ...(thinkingConfig ? { thinkingConfig } : {})
-      }
+        ...(thinkingConfig ? { thinkingConfig } : {}),
+      },
     });
 
     const tocData = await runWithRetry(
@@ -1165,7 +1167,7 @@ export const parseProgramOfStudiesPdf = async (
           tocModel,
           [
             tocPart,
-            `These are the first pages (cover and Table of Contents) of a ${totalPages}-page Linn-Mar High School Program of Studies PDF. Extract the school year and every academic department or program section that contains individual course descriptions (e.g. English, Foreign Language, Mathematics, Science, Social Studies, Visual Arts, Music, Fitness/Health, Agricultural Education, Business, Computer Science, Design/Engineering/Materials, Family/Consumer Sciences, PLTW, Venture Academics, Talented and Gifted). Return accurate 1-indexed PDF page ranges (between 1 and ${totalPages}) — each section's endPage should be the page right before the next section starts (or the last page of course descriptions). Start each section on the first page with actual course descriptions (skip leading flowchart/diagram/graduation-requirement pages if the TOC separates them). Do NOT skip trailing pages of a section and do NOT split sections yourself. Skip non-course overview/policy/early-college/pathway pages.`
+            `These are the first pages (cover and Table of Contents) of a ${totalPages}-page Linn-Mar High School Program of Studies PDF. Extract the school year and every academic department or program section that contains individual course descriptions (e.g. English, Foreign Language, Mathematics, Science, Social Studies, Visual Arts, Music, Fitness/Health, Agricultural Education, Business, Computer Science, Design/Engineering/Materials, Family/Consumer Sciences, PLTW, Venture Academics, Talented and Gifted). Return accurate 1-indexed PDF page ranges (between 1 and ${totalPages}) — each section's endPage should be the page right before the next section starts (or the last page of course descriptions). Start each section on the first page with actual course descriptions (skip leading flowchart/diagram/graduation-requirement pages if the TOC separates them). Do NOT skip trailing pages of a section and do NOT split sections yourself. Skip non-course overview/policy/early-college/pathway pages.`,
           ],
           signal
         );
@@ -1187,7 +1189,7 @@ export const parseProgramOfStudiesPdf = async (
           inFlightCourses: 0,
           inFlightChars: 0,
           liveStatus: 'retrying',
-          sections: []
+          sections: [],
         });
       }
     );
@@ -1209,7 +1211,7 @@ export const parseProgramOfStudiesPdf = async (
       startPage: s.startPage,
       endPage: s.endPage,
       status: 'pending',
-      count: 0
+      count: 0,
     }));
 
     // Step 2: Slice and extract each department section independently
@@ -1229,7 +1231,7 @@ export const parseProgramOfStudiesPdf = async (
         inFlightCourses: 0,
         inFlightChars: 0,
         liveStatus: 'thinking',
-        sections: [...sectionStates]
+        sections: [...sectionStates],
       });
 
       try {
@@ -1272,7 +1274,7 @@ export const parseProgramOfStudiesPdf = async (
                       defaultTagsHint
                         ? ` Default department tag(s) for this section: ${defaultTagsHint}.`
                         : ''
-                    } Also include "Advanced Placement" for AP courses, "Venture" for Venture strands, "PLTW" for PLTW courses, and "Kirkwood" for Kirkwood/KCC courses. Preserve explicitly printed values (including "None") for optional fields; return an empty string only when a field is absent from the PDF.`
+                    } Also include "Advanced Placement" for AP courses, "Venture" for Venture strands, "PLTW" for PLTW courses, and "Kirkwood" for Kirkwood/KCC courses. Preserve explicitly printed values (including "None") for optional fields; return an empty string only when a field is absent from the PDF.`,
                   ],
                   signal
                 );
@@ -1294,7 +1296,7 @@ export const parseProgramOfStudiesPdf = async (
                   inFlightCourses: 0,
                   inFlightChars: 0,
                   liveStatus: 'retrying',
-                  sections: [...sectionStates]
+                  sections: [...sectionStates],
                 });
               }
             );
@@ -1380,7 +1382,7 @@ export const parseProgramOfStudiesPdf = async (
       inFlightCourses: 0,
       inFlightChars: 0,
       liveStatus: 'done',
-      sections: [...sectionStates]
+      sections: [...sectionStates],
     });
 
     return {
@@ -1391,7 +1393,7 @@ export const parseProgramOfStudiesPdf = async (
       sections: sectionStates,
       totalPages,
       modelName,
-      extractionMode: 'visual'
+      extractionMode: 'visual',
     };
   } catch (error) {
     throw new Error(extractErrorMessage(error));

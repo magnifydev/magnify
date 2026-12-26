@@ -7,7 +7,7 @@ import {
   GitHubIcon,
   LinkedInIcon,
   MailIcon,
-  SearchIcon
+  SearchIcon,
 } from './Icons';
 import { FC, memo, useMemo } from 'react';
 
@@ -25,14 +25,14 @@ const CREATORS = [
     name: 'Varun Pradeep',
     highSchool: 'Linn-Mar Class of 2025',
     college: "University of California, Irvine '29",
-    linkedin: links.varunLinkedin
+    linkedin: links.varunLinkedin,
   },
   {
     name: 'Erich Nguyen',
     highSchool: 'Linn-Mar Class of 2026',
     college: "Johns Hopkins University '30",
-    linkedin: links.erichLinkedin
-  }
+    linkedin: links.erichLinkedin,
+  },
 ] as const;
 
 const InfoViewComponent: FC<InfoViewProps> = ({
@@ -41,7 +41,7 @@ const InfoViewComponent: FC<InfoViewProps> = ({
   pdfUrl,
   tagCount,
   onBrowseCourses,
-  onOpenContact
+  onOpenContact,
 }) => {
   const stats = useMemo(() => {
     const courses = Object.values(courseData);
@@ -49,7 +49,7 @@ const InfoViewComponent: FC<InfoViewProps> = ({
       total: courses.length,
       tags: tagCount ?? TAGS.length,
       ap: courses.filter((c) => c.tags?.includes('Advanced Placement')).length,
-      venture: courses.filter((c) => c.tags?.includes('Venture')).length
+      venture: courses.filter((c) => c.tags?.includes('Venture')).length,
     };
   }, [courseData, tagCount]);
 

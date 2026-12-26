@@ -6,7 +6,7 @@ const setup = () => {
   const handlers = {
     onExportXlsx: jest.fn(),
     onExportCalendar: jest.fn(),
-    onPrint: jest.fn()
+    onPrint: jest.fn(),
   };
   render(<ExportMenu {...handlers} />);
   const trigger = screen.getByRole('button', { name: 'Export' });
@@ -18,7 +18,7 @@ describe('ExportMenu', () => {
   test.each([
     ['Excel (.xlsx)', 'onExportXlsx'],
     ['Calendar (.ics)', 'onExportCalendar'],
-    ['Print / PDF', 'onPrint']
+    ['Print / PDF', 'onPrint'],
   ] as const)('%s runs its export and closes the menu', (name, handler) => {
     const { handlers } = setup();
     fireEvent.click(screen.getByRole('menuitem', { name }));

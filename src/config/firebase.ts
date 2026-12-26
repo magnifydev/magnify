@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import {
   initializeAppCheck,
-  ReCaptchaEnterpriseProvider
+  ReCaptchaEnterpriseProvider,
 } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
@@ -14,7 +14,7 @@ export const firebaseConfig = {
   storageBucket: 'magnifyyyyy.firebasestorage.app',
   messagingSenderId: '798318460321',
   appId: '1:798318460321:web:4290be6078dddfe8221fe0',
-  measurementId: 'G-5X5FRMHDHE'
+  measurementId: 'G-5X5FRMHDHE',
 };
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -36,7 +36,7 @@ if (typeof window !== 'undefined' && appCheckSiteKey) {
   try {
     initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
-      isTokenAutoRefreshEnabled: true
+      isTokenAutoRefreshEnabled: true,
     });
   } catch {
     // Ignore duplicate init during HMR
@@ -57,7 +57,7 @@ export const getAiModelName = async (): Promise<string> => {
     remoteConfig.settings.minimumFetchIntervalMillis =
       process.env.NODE_ENV === 'development' ? 60_000 : 3_600_000;
     remoteConfig.defaultConfig = {
-      gemini_model_name: DEFAULT_GEMINI_MODEL
+      gemini_model_name: DEFAULT_GEMINI_MODEL,
     };
     await fetchAndActivate(remoteConfig);
     const value = getString(remoteConfig, 'gemini_model_name').trim();

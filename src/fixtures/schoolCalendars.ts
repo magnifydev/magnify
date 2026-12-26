@@ -39,7 +39,7 @@ export const calendar2026: SchoolCalendar = {
     '2027-03-19',
     '2027-03-26',
     '2027-04-23',
-    '2027-05-31'
+    '2027-05-31',
   ],
   earlyDismissals: [
     '2026-10-20',
@@ -47,9 +47,9 @@ export const calendar2026: SchoolCalendar = {
     '2026-12-18',
     '2027-02-23',
     '2027-02-25',
-    '2027-06-02'
+    '2027-06-02',
   ],
-  studentDays: 174
+  studentDays: 174,
 };
 
 export const calendar2027: SchoolCalendar = {
@@ -81,7 +81,7 @@ export const calendar2027: SchoolCalendar = {
     '2028-03-16',
     '2028-03-17',
     '2028-03-24',
-    '2028-04-14'
+    '2028-04-14',
   ],
   earlyDismissals: [
     '2027-10-19',
@@ -89,7 +89,7 @@ export const calendar2027: SchoolCalendar = {
     '2027-12-22',
     '2028-02-22',
     '2028-02-24',
-    '2028-05-25'
+    '2028-05-25',
   ],
-  studentDays: 174
+  studentDays: 174,
 };

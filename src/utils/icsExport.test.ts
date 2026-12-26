@@ -15,13 +15,13 @@ const course = (overrides: Partial<PlannedCourse> = {}): PlannedCourse => ({
   spanQuarters: 4,
   startPeriod: 1,
   spanPeriods: 1,
-  ...overrides
+  ...overrides,
 });
 
 const planOf = (...items: PlannedCourse[]): FourYearPlan => ({
   updatedAt: '',
   notes: '',
-  items
+  items,
 });
 
 const unfold = (ics: string) => ics.replace(/\r\n /g, '');
@@ -80,7 +80,7 @@ describe('buildPlanIcs', () => {
       planOf(
         course({
           coursename:
-            'Français, Culture; and Conversation — Advanced Placement Language Year Four'
+            'Français, Culture; and Conversation — Advanced Placement Language Year Four',
         })
       ),
       9,

@@ -22,7 +22,7 @@ export const TAGS: readonly TagDefinition[] = [
   { id: 'TAG', label: 'TAG', value: 'Talented and Gifted' },
   { id: 'VEN', label: 'Venture', value: 'Venture' },
   { id: 'PLTW', label: 'PLTW', value: 'PLTW' },
-  { id: 'KCC', label: 'Kirkwood', value: 'Kirkwood' }
+  { id: 'KCC', label: 'Kirkwood', value: 'Kirkwood' },
 ];
 
 export const TAG_ID_TO_VALUE: Readonly<Record<string, string>> =

@@ -17,7 +17,7 @@ const TopBarComponent: FC<TopBarProps> = ({
   searchQuery,
   onSearch,
   onSignIn,
-  onLogoClick
+  onLogoClick,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 

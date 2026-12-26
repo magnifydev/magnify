@@ -66,7 +66,7 @@ export const normalizeSchoolCalendar = (raw: unknown): SchoolCalendar => {
     schoolYear: asText(data.schoolYear),
     firstDay: {
       freshman: asText(firstDay.freshman),
-      upperclass: asText(firstDay.upperclass)
+      upperclass: asText(firstDay.upperclass),
     },
     quarterEnds: [ends[0] ?? '', ends[1] ?? '', ends[2] ?? '', ends[3] ?? ''],
     // Ranges such as winter break can include weekends
@@ -74,7 +74,7 @@ export const normalizeSchoolCalendar = (raw: unknown): SchoolCalendar => {
       (d) => !isDate(d) || isWeekday(d)
     ),
     earlyDismissals: asSortedDates(data.earlyDismissals),
-    ...(studentDays > 0 ? { studentDays } : {})
+    ...(studentDays > 0 ? { studentDays } : {}),
   };
 };
 

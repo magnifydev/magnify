@@ -36,7 +36,7 @@ export const useAdmins = () => {
         .map(([id, record]) => ({
           id,
           email: record.email!.trim().toLowerCase(),
-          level: record.level ?? 5
+          level: record.level ?? 5,
         }))
         .sort((a, b) => b.level - a.level || a.email.localeCompare(b.email));
       setAdmins(list);
@@ -57,7 +57,7 @@ export const useAdmins = () => {
       }
       await set(child(ref(db, 'adminEmails'), key), {
         email: normalizedEmail,
-        level
+        level,
       });
       await loadAdmins();
     },
