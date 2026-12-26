@@ -95,7 +95,10 @@ const ContactFormComponent: FC<ContactFormProps> = ({
       id="contact-modal"
       className="modal-dialog"
       aria-labelledby="contact-modal-title"
-      onClose={handleCancel}
+      onCancel={(e) => {
+        e.preventDefault();
+        handleCancel();
+      }}
       onClick={handleBackdropClick}
     >
       <div className="modal-card">

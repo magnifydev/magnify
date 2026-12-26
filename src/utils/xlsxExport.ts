@@ -349,10 +349,10 @@ export const buildPlanXlsx = (
           const runsXml = c.richRuns
             .map((run) => {
               const rPr = [
-                run.bold ? '<b/>' : '',
-                run.size ? `<sz val="${run.size}"/>` : '',
-                run.color ? `<color rgb="${toArgb(run.color)}"/>` : '',
                 '<rFont val="Calibri"/>',
+                run.bold ? '<b/>' : '',
+                run.color ? `<color rgb="${toArgb(run.color)}"/>` : '',
+                run.size ? `<sz val="${run.size}"/>` : '',
               ]
                 .filter(Boolean)
                 .join('');

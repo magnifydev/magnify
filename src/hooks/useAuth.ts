@@ -25,6 +25,7 @@ export const useAuth = (
   onNotify?: (message: string, isError?: boolean) => void
 ) => {
   const [user, setUser] = useState<User | null>(null);
+  const [, setProfileVersion] = useState(0);
   const [authLevel, setAuthLevel] = useState(0);
   const [authReady, setAuthReady] = useState(false);
 
@@ -34,6 +35,8 @@ export const useAuth = (
       if (!currentUser) {
         setAuthLevel(0);
         setAuthReady(true);
+      } else {
+        setAuthReady(false);
       }
     });
     return unsubscribe;
@@ -93,11 +96,15 @@ export const useAuth = (
           (freshName && freshName !== result.user.displayName) ||
           (freshPhoto && freshPhoto !== result.user.photoURL)
         ) {
-          await updateProfile(result.user, {
-            displayName: freshName || result.user.displayName,
-            photoURL: freshPhoto || result.user.photoURL,
-          });
-          setUser(auth.currentUser);
+          try {
+            await updateProfile(result.user, {
+              displayName: freshName || result.user.displayName,
+              photoURL: freshPhoto || result.user.photoURL,
+            });
+            setProfileVersion((v) => v + 1);
+          } catch {
+            // Non-fatal: user is already signed in
+          }
         }
         onNotify?.('Signed in');
       }

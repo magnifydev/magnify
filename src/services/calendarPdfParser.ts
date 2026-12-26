@@ -63,16 +63,28 @@ export const parseCalendarPdf = async (
       }
     );
     const text = await runWithRetry(async () => {
-      const result = await model.generateContent([
-        CALENDAR_PROMPT,
-        {
-          type: 'inlineData',
-          inlineData: {
-            data: uint8ToBase64(new Uint8Array(buffer)),
-            mimeType: 'application/pdf',
+      if (signal.aborted) throw new Error('Parsing cancelled.');
+      const abortPromise = new Promise<never>((_, reject) => {
+        signal.addEventListener(
+          'abort',
+          () => reject(new Error('Parsing cancelled.')),
+          { once: true }
+        );
+      });
+      const result = await Promise.race([
+        model.generateContent([
+          CALENDAR_PROMPT,
+          {
+            type: 'inlineData',
+            inlineData: {
+              data: uint8ToBase64(new Uint8Array(buffer)),
+              mimeType: 'application/pdf',
+            },
           },
-        },
+        ]),
+        abortPromise,
       ]);
+      if (signal.aborted) throw new Error('Parsing cancelled.');
       return result.response.text();
     }, signal);
     const parsed = normalizeSchoolCalendar(JSON.parse(text));

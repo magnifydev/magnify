@@ -167,9 +167,17 @@ const App: FC = () => {
       pendingHashRef.current = null;
     };
 
+    const safeDecode = (value: string): string => {
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        return value;
+      }
+    };
+
     const alignToHash = (rawHash: string, behavior: ScrollBehavior) => {
       if (!rawHash || rawHash === '#') return;
-      const decoded = decodeURIComponent(rawHash.slice(1));
+      const decoded = safeDecode(rawHash.slice(1));
       setActiveView('courses');
       triggerHighlight(decoded);
       window.requestAnimationFrame(() => scrollToCourseHash(rawHash, behavior));
@@ -209,7 +217,12 @@ const App: FC = () => {
     const hash = pendingHashRef.current;
     if (!hash) return;
     pendingHashRef.current = null;
-    const decoded = decodeURIComponent(hash.slice(1));
+    let decoded = hash.slice(1);
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Keep raw hash string when percent-encoding is malformed
+    }
     setActiveView('courses');
     triggerHighlight(decoded);
     window.requestAnimationFrame(() => scrollToCourseHash(hash, 'auto'));

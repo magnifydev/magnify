@@ -66,7 +66,7 @@ const ExportMenuComponent: FC<ExportMenuProps> = ({
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
     const targets: Record<string, number> = {
       ArrowDown: (current + 1) % items.length,
-      ArrowUp: (current - 1 + items.length) % items.length,
+      ArrowUp: current <= 0 ? items.length - 1 : current - 1,
       Home: 0,
       End: items.length - 1,
     };

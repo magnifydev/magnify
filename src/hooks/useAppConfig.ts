@@ -6,7 +6,7 @@ import {
   normalizeSchoolCalendar,
 } from '../utils/schoolSchedule';
 import { get, ref, update } from 'firebase/database';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface AppConfig {
   schoolYear: string;
@@ -58,12 +58,13 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export const useAppConfig = () => {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
+  const hasLocalWriteRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     get(ref(db, 'config'))
       .then((snapshot) => {
-        if (cancelled || !snapshot.exists()) return;
+        if (cancelled || hasLocalWriteRef.current || !snapshot.exists()) return;
         const remote = snapshot.val() as Partial<AppConfig>;
         setConfig({
           schoolYear: remote.schoolYear?.trim() || DEFAULT_CONFIG.schoolYear,
@@ -106,24 +107,34 @@ export const useAppConfig = () => {
       >,
       updatedBy?: string
     ) => {
-      const payload = {
-        schoolYear: next.schoolYear?.trim() || config.schoolYear,
-        programOfStudiesPDF:
-          next.programOfStudiesPDF?.trim() || config.programOfStudiesPDF,
-        tags: next.tags ? normalizeTags(next.tags) : config.tags,
+      const payload: Partial<AppConfig> = {
         updatedAt: new Date().toISOString(),
         ...(updatedBy ? { updatedBy } : {}),
       };
+      if (next.schoolYear !== undefined && next.schoolYear.trim()) {
+        payload.schoolYear = next.schoolYear.trim();
+      }
+      if (
+        next.programOfStudiesPDF !== undefined &&
+        next.programOfStudiesPDF.trim()
+      ) {
+        payload.programOfStudiesPDF = next.programOfStudiesPDF.trim();
+      }
+      if (next.tags !== undefined) {
+        payload.tags = normalizeTags(next.tags);
+      }
       await update(ref(db, 'config'), payload);
+      hasLocalWriteRef.current = true;
       setConfig((prev) => ({ ...prev, ...payload }));
     },
-    [config.programOfStudiesPDF, config.schoolYear, config.tags]
+    []
   );
 
   const saveSchoolCalendar = useCallback(async (calendar: SchoolCalendar) => {
     await update(ref(db, 'config/schoolCalendars'), {
       [calendar.schoolYear]: calendar,
     });
+    hasLocalWriteRef.current = true;
     setConfig((prev) => ({
       ...prev,
       schoolCalendars: [

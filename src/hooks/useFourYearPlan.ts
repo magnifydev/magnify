@@ -84,6 +84,10 @@ export const useFourYearPlan = (uid?: string | null) => {
     uid ? 'loading' : 'local'
   );
   const saveTimerRef = useRef<number | null>(null);
+  const pendingSaveRef = useRef<{ uid: string; plan: FourYearPlan } | null>(
+    null
+  );
+  const editVersionRef = useRef(0);
   const activeUidRef = useRef<string | null | undefined>(uid);
   const planRef = useRef<FourYearPlan>(plan);
   const historyRef = useRef<FourYearPlan[]>([]);
@@ -96,6 +100,19 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   // Load local immediately, then do one-time remote fetch when signed in
   useEffect(() => {
+    // Flush any pending debounced write for the previous account before switching
+    if (saveTimerRef.current !== null && pendingSaveRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      const pending = pendingSaveRef.current;
+      pendingSaveRef.current = null;
+      set(
+        ref(db, `plans/${pending.uid}`),
+        JSON.parse(JSON.stringify(pending.plan))
+      ).catch(() => {});
+    }
+
+    const loadVersion = editVersionRef.current;
     historyRef.current = [];
     redoRef.current = [];
     setCanUndo(false);
@@ -114,6 +131,10 @@ export const useFourYearPlan = (uid?: string | null) => {
     get(ref(db, `plans/${uid}`))
       .then((snapshot) => {
         if (cancelled) return;
+        // Skip overwriting if the user already made edits while loading
+        if (editVersionRef.current !== loadVersion) {
+          return;
+        }
         if (snapshot.exists()) {
           const remote = snapshot.val() as Partial<FourYearPlan>;
           const normalized: FourYearPlan = {
@@ -127,16 +148,24 @@ export const useFourYearPlan = (uid?: string | null) => {
             !local.updatedAt ||
             (normalized.updatedAt && normalized.updatedAt >= local.updatedAt)
           ) {
+            planRef.current = normalized;
             setPlan(normalized);
             writeLocalPlan(storageKey, normalized);
+            setSyncStatus('synced');
           } else {
-            // Push newer unsynced local edits to cloud.
-            set(ref(db, `plans/${uid}`), local).catch(() => {});
+            // Push newer unsynced local edits to cloud and reflect actual write status
+            setSyncStatus('saving');
+            set(ref(db, `plans/${uid}`), JSON.parse(JSON.stringify(local)))
+              .then(() => {
+                if (!cancelled) setSyncStatus('synced');
+              })
+              .catch(() => {
+                if (!cancelled) setSyncStatus('error');
+              });
           }
-          setSyncStatus('synced');
         } else if (local.items.length > 0 || local.notes.trim()) {
           // Seed cloud copy on first sign-in with an existing local draft.
-          set(ref(db, `plans/${uid}`), local)
+          set(ref(db, `plans/${uid}`), JSON.parse(JSON.stringify(local)))
             .then(() => {
               if (!cancelled) setSyncStatus('synced');
             })
@@ -147,10 +176,18 @@ export const useFourYearPlan = (uid?: string | null) => {
           // Check if the user has a guest plan worth migrating
           const guest = readLocalPlan(GUEST_STORAGE_KEY);
           if (guest.items.length > 0 || guest.notes.trim()) {
+            planRef.current = guest;
             setPlan(guest);
             writeLocalPlan(storageKey, guest);
-            set(ref(db, `plans/${uid}`), guest)
+            set(ref(db, `plans/${uid}`), JSON.parse(JSON.stringify(guest)))
               .then(() => {
+                if (typeof window !== 'undefined') {
+                  try {
+                    window.localStorage.removeItem(GUEST_STORAGE_KEY);
+                  } catch {
+                    // Ignore storage removal errors
+                  }
+                }
                 if (!cancelled) setSyncStatus('synced');
               })
               .catch(() => {
@@ -172,8 +209,15 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current !== null) {
+      if (saveTimerRef.current !== null && pendingSaveRef.current) {
         window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        const pending = pendingSaveRef.current;
+        pendingSaveRef.current = null;
+        set(
+          ref(db, `plans/${pending.uid}`),
+          JSON.parse(JSON.stringify(pending.plan))
+        ).catch(() => {});
       }
     };
   }, []);
@@ -223,11 +267,13 @@ export const useFourYearPlan = (uid?: string | null) => {
       const targetUid = activeUidRef.current;
       if (targetUid) {
         setSyncStatus('saving');
+        pendingSaveRef.current = { uid: targetUid, plan: next };
         if (saveTimerRef.current !== null) {
           window.clearTimeout(saveTimerRef.current);
         }
         saveTimerRef.current = window.setTimeout(() => {
           saveTimerRef.current = null;
+          pendingSaveRef.current = null;
           const sanitized = JSON.parse(JSON.stringify(next));
           set(ref(db, `plans/${targetUid}`), sanitized)
             .then(() => {
@@ -248,6 +294,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const commitPlan = useCallback(
     (updater: (prev: FourYearPlan) => FourYearPlan, recordHistory = true) => {
+      editVersionRef.current += 1;
       const prev = planRef.current;
       if (recordHistory) {
         historyRef.current = [...historyRef.current.slice(-19), prev];
@@ -363,7 +410,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           coursename: course.coursename,
           credits: sem1Credits,
           grade,
-          startQuarter: 1,
+          startQuarter: slot1.startQuarter,
           spanQuarters: 2,
           startPeriod: slot1.startPeriod,
           spanPeriods: sem1Periods,
@@ -379,7 +426,9 @@ export const useFourYearPlan = (uid?: string | null) => {
         if (!slot2) {
           return {
             ok: false,
-            reason: `No open Block slot for 2nd semester of ${course.coursename} in Grade ${grade}.`,
+            reason: `No open ${
+              sem2Periods === 2 ? 'Block' : 'Skinny'
+            } slot for 2nd semester of ${course.coursename} in Grade ${grade}.`,
           };
         }
 
@@ -390,7 +439,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           coursename: course.coursename,
           credits: sem2Credits,
           grade,
-          startQuarter: 3,
+          startQuarter: slot2.startQuarter,
           spanQuarters: 2,
           startPeriod: slot2.startPeriod,
           spanPeriods: sem2Periods,
@@ -525,12 +574,17 @@ export const useFourYearPlan = (uid?: string | null) => {
 
       if (!slot) {
         // Split multi-quarter courses across non-contiguous open slots when available
-        const splitSlots = findSplitOpenSlots(
-          currentItems,
-          grade,
-          spanQuarters,
-          spanPeriods
-        );
+        const splitSlots =
+          (specialPeriods.length > 0
+            ? findSplitOpenSlots(
+                currentItems,
+                grade,
+                spanQuarters,
+                1,
+                specialPeriods
+              )
+            : null) ??
+          findSplitOpenSlots(currentItems, grade, spanQuarters, spanPeriods);
         if (splitSlots && splitSlots.length > 0) {
           const totalCredits = parseCourseCredits(course.credits);
           const stamp = Date.now().toString(36);
@@ -553,7 +607,7 @@ export const useFourYearPlan = (uid?: string | null) => {
               startQuarter: seg.startQuarter,
               spanQuarters: seg.spanQuarters,
               startPeriod: seg.startPeriod,
-              spanPeriods,
+              spanPeriods: isSpecialPeriod(seg.startPeriod) ? 1 : spanPeriods,
               format: course.format,
               length: course.length,
               primaryTag: pickPrimaryTag(course.tags),
@@ -607,6 +661,9 @@ export const useFourYearPlan = (uid?: string | null) => {
 
       const nextSpanPeriods = next.spanPeriods ?? existing.spanPeriods;
       const snappedPeriod = snapStartPeriod(next.startPeriod, nextSpanPeriods);
+      const effectiveSpanPeriods: 1 | 2 | 3 | 4 = isSpecialPeriod(snappedPeriod)
+        ? 1
+        : nextSpanPeriods;
       const nextCredits =
         next.credits !== undefined &&
         Number.isFinite(next.credits) &&
@@ -619,7 +676,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         startQuarter: next.startQuarter,
         startPeriod: snappedPeriod,
         spanQuarters: next.spanQuarters ?? existing.spanQuarters,
-        spanPeriods: nextSpanPeriods,
+        spanPeriods: effectiveSpanPeriods,
         credits: nextCredits,
       };
 

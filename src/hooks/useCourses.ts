@@ -4,7 +4,7 @@ import { CourseDataType, CourseType } from '../types';
 import { buildCourseIndex } from '../utils';
 import { toFirebaseCourseKey } from '../utils/catalogDiff';
 import { child, get, push, ref, remove, set, update } from 'firebase/database';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const fallbackCourseData = localCourseData as CourseDataType;
 
@@ -40,22 +40,22 @@ export const useCourses = () => {
   // visibly swap/jump from stale local data (local data differs from live DB).
   // Falls back cleanly to bundled local data on error/offline or timeout.
   const [courseData, setCourseData] = useState<CourseDataType | null>(null);
+  const [usingFallback, setUsingFallback] = useState(false);
+  const hasLocalMutationRef = useRef(false);
 
   useEffect(() => {
-    let settled = false;
-
-    const finish = (data: CourseDataType) => {
-      if (settled) return;
-      settled = true;
-      setCourseData(data);
-    };
+    let unmounted = false;
+    let resolvedRemote = false;
 
     const timeoutId = window.setTimeout(() => {
-      finish(fallbackCourseData);
+      if (unmounted || resolvedRemote || hasLocalMutationRef.current) return;
+      setUsingFallback(true);
+      setCourseData((prev) => prev ?? fallbackCourseData);
     }, 3500);
 
     get(ref(db, 'courses'))
       .then((snapshot) => {
+        if (unmounted) return;
         if (snapshot.exists()) {
           const remote = snapshot.val() as CourseDataType;
           if (
@@ -63,21 +63,30 @@ export const useCourses = () => {
             typeof remote === 'object' &&
             Object.keys(remote).length > 0
           ) {
-            finish(remote);
+            resolvedRemote = true;
+            if (!hasLocalMutationRef.current) {
+              setUsingFallback(false);
+              setCourseData(remote);
+            }
             return;
           }
         }
-        finish(fallbackCourseData);
+        if (!hasLocalMutationRef.current) {
+          setUsingFallback(true);
+          setCourseData((prev) => prev ?? fallbackCourseData);
+        }
       })
       .catch(() => {
-        finish(fallbackCourseData);
+        if (unmounted || hasLocalMutationRef.current) return;
+        setUsingFallback(true);
+        setCourseData((prev) => prev ?? fallbackCourseData);
       })
       .finally(() => {
         window.clearTimeout(timeoutId);
       });
 
     return () => {
-      settled = true;
+      unmounted = true;
       window.clearTimeout(timeoutId);
     };
   }, []);
@@ -120,6 +129,8 @@ export const useCourses = () => {
       );
 
       await update(child(ref(db, 'courses'), courseKey), firebasePatch);
+      remove(ref(db, 'config/activeBackupId')).catch(() => {});
+      hasLocalMutationRef.current = true;
 
       setCourseData((prev) =>
         prev
@@ -162,6 +173,8 @@ export const useCourses = () => {
       }
 
       await set(child(ref(db, 'courses'), key), cleaned);
+      remove(ref(db, 'config/activeBackupId')).catch(() => {});
+      hasLocalMutationRef.current = true;
       setCourseData((prev) => ({ ...(prev ?? {}), [key]: cleaned }));
       return key;
     },
@@ -170,6 +183,8 @@ export const useCourses = () => {
 
   const deleteCourse = useCallback(async (courseKey: string): Promise<void> => {
     await remove(child(ref(db, 'courses'), courseKey));
+    remove(ref(db, 'config/activeBackupId')).catch(() => {});
+    hasLocalMutationRef.current = true;
     setCourseData((prev) => {
       if (!prev) return prev;
       const next = { ...prev };
@@ -185,28 +200,45 @@ export const useCourses = () => {
       createdBy: string,
       label?: string
     ) => {
-      const record: CatalogBackupRecord = {
+      const meta: Omit<CatalogBackupMeta, 'id' | 'isCurrent'> = {
         createdAt: new Date().toISOString(),
         schoolYear,
         courseCount: Object.keys(coursesSnapshot).length,
         createdBy,
         label: label || `Catalog snapshot (${schoolYear})`,
+      };
+      const record: CatalogBackupRecord = {
+        ...meta,
         courses: coursesSnapshot,
       };
       const pushedRef = await push(ref(db, 'backups'), record);
+      if (pushedRef.key) {
+        await set(child(ref(db, 'backupMeta'), pushedRef.key), meta).catch(
+          () => {}
+        );
+      }
 
-      // Prune older backups beyond MAX_BACKUPS_TO_KEEP
+      // Prune older backups beyond MAX_BACKUPS_TO_KEEP using lightweight backupMeta
       try {
-        const snapshot = await get(ref(db, 'backups'));
-        if (snapshot.exists()) {
-          const all = snapshot.val() as Record<string, CatalogBackupRecord>;
+        const metaSnap = await get(ref(db, 'backupMeta'));
+        const sourceSnap = metaSnap.exists()
+          ? metaSnap
+          : await get(ref(db, 'backups'));
+        if (sourceSnap.exists()) {
+          const all = sourceSnap.val() as Record<
+            string,
+            Partial<CatalogBackupRecord>
+          >;
           const sortedIds = Object.entries(all)
             .sort(([, a], [, b]) =>
               (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
             )
             .map(([id]) => id);
           for (const oldId of sortedIds.slice(MAX_BACKUPS_TO_KEEP)) {
-            await remove(child(ref(db, 'backups'), oldId));
+            await Promise.all([
+              remove(child(ref(db, 'backups'), oldId)),
+              remove(child(ref(db, 'backupMeta'), oldId)).catch(() => {}),
+            ]);
           }
         }
       } catch {
@@ -220,7 +252,12 @@ export const useCourses = () => {
   const publishCatalog = useCallback(
     async (
       nextCourses: CourseDataType,
-      options: { schoolYear: string; createdBy: string; label?: string }
+      options: {
+        schoolYear: string;
+        previousSchoolYear?: string;
+        createdBy: string;
+        label?: string;
+      }
     ): Promise<void> => {
       // Seed the initial catalog if no backup exists yet.
       if (courseData && Object.keys(courseData).length > 0) {
@@ -229,7 +266,7 @@ export const useCourses = () => {
           if (!existingBackups.exists()) {
             await createBackup(
               courseData,
-              options.schoolYear,
+              options.previousSchoolYear || options.schoolYear,
               options.createdBy,
               'Initial catalog'
             );
@@ -239,35 +276,46 @@ export const useCourses = () => {
         }
       }
       await set(ref(db, 'courses'), nextCourses);
+      hasLocalMutationRef.current = true;
       setCourseData(nextCourses);
-      const newBackupId = await createBackup(
-        nextCourses,
-        options.schoolYear,
-        options.createdBy,
-        options.label
-      );
-      if (newBackupId) {
-        await set(ref(db, 'config/activeBackupId'), newBackupId);
+      try {
+        const newBackupId = await createBackup(
+          nextCourses,
+          options.schoolYear,
+          options.createdBy,
+          options.label
+        );
+        if (newBackupId) {
+          await set(ref(db, 'config/activeBackupId'), newBackupId);
+        } else {
+          await remove(ref(db, 'config/activeBackupId')).catch(() => {});
+        }
+      } catch {
+        // Clear stale activeBackupId if the new snapshot failed to save
+        await remove(ref(db, 'config/activeBackupId')).catch(() => {});
       }
     },
     [courseData, createBackup]
   );
 
   const listBackups = useCallback(async (): Promise<CatalogBackupMeta[]> => {
-    const [snapshot, activeSnap] = await Promise.all([
-      get(ref(db, 'backups')),
+    const [metaSnap, activeSnap] = await Promise.all([
+      get(ref(db, 'backupMeta')).catch(() => null),
       get(ref(db, 'config/activeBackupId')).catch(() => null),
     ]);
+    const snapshot = metaSnap?.exists()
+      ? metaSnap
+      : await get(ref(db, 'backups'));
     if (!snapshot.exists()) return [];
     const activeBackupId = activeSnap?.exists()
       ? String(activeSnap.val())
       : null;
-    const raw = snapshot.val() as Record<string, CatalogBackupRecord>;
+    const raw = snapshot.val() as Record<string, Partial<CatalogBackupRecord>>;
     return Object.entries(raw)
       .map(([id, rec]) => ({
         id,
-        createdAt: rec.createdAt,
-        schoolYear: rec.schoolYear,
+        createdAt: rec.createdAt ?? '',
+        schoolYear: rec.schoolYear ?? '',
         courseCount: rec.courseCount ?? Object.keys(rec.courses ?? {}).length,
         createdBy: rec.createdBy || 'Admin',
         label: rec.label,
@@ -296,6 +344,7 @@ export const useCourses = () => {
 
   return {
     courseData,
+    usingFallback,
     entries,
     idToEntry,
     isLoading: courseData === null,

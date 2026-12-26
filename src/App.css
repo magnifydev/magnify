@@ -370,20 +370,16 @@ fieldset {
   }
 
   .app-nav-indicator::before {
-    background: radial-gradient(
-      circle at 0 0,
-      transparent 19.5px,
-      var(--bg) 20px
-    );
+    background: radial-gradient(circle at 0 0,
+        transparent 19.5px,
+        var(--bg) 20px);
     top: -20px;
   }
 
   .app-nav-indicator::after {
-    background: radial-gradient(
-      circle at 0 100%,
-      transparent 19.5px,
-      var(--bg) 20px
-    );
+    background: radial-gradient(circle at 0 100%,
+        transparent 19.5px,
+        var(--bg) 20px);
     bottom: -20px;
   }
 
@@ -1010,13 +1006,13 @@ fieldset {
   z-index: 1;
 }
 
-.course-card--venture > .course-id-badge {
+.course-card--venture>.course-id-badge {
   background: var(--red-tint);
   box-shadow: rgba(141, 22, 37, 0.18) 0px 0px 0px 1.5px;
   color: var(--red-dark);
 }
 
-.course-card--nested > .course-id-badge {
+.course-card--nested>.course-id-badge {
   background: var(--surface);
   box-shadow: rgba(141, 22, 37, 0.18) 0px 0px 0px 1.5px;
   color: var(--red-dark);
@@ -1059,7 +1055,7 @@ fieldset {
   color: var(--red-dark);
 }
 
-.course-card--venture > .course-card-header .card-icon-btn:hover {
+.course-card--venture>.course-card-header .card-icon-btn:hover {
   background: rgba(255, 255, 255, 0.75);
 }
 
@@ -1101,7 +1097,7 @@ fieldset {
   padding: 3px 9px;
 }
 
-.course-card--venture > .course-card-tags .course-card-tag {
+.course-card--venture>.course-card-tags .course-card-tag {
   background: rgba(255, 255, 255, 0.85);
   color: var(--red-dark);
 }
@@ -1116,7 +1112,7 @@ fieldset {
   padding: 10px 0;
 }
 
-.course-card--venture > .course-meta {
+.course-card--venture>.course-meta {
   border-color: var(--red-border);
 }
 
@@ -1208,7 +1204,7 @@ fieldset {
   text-underline-offset: 2px;
 }
 
-.course-card--venture > .course-desc-block .desc-toggle {
+.course-card--venture>.course-desc-block .desc-toggle {
   color: var(--red-dark);
 }
 
@@ -1493,7 +1489,7 @@ fieldset {
   word-break: break-word;
 }
 
-.form-alert > span {
+.form-alert>span {
   max-width: 100%;
   min-width: 0;
 }
@@ -1840,7 +1836,7 @@ fieldset {
 .info-page {
   margin: 0 auto;
   max-width: 1020px;
-  padding: clamp(22px, 4vw, 32px) 0 28px;
+  padding: clamp(22px, 4vw, 55px) 0 28px;
   width: 100%;
 }
 
@@ -2424,6 +2420,7 @@ fieldset {
 }
 
 @media (forced-colors: active) {
+
   .course-card,
   .info-panel,
   .info-lead,
@@ -2623,12 +2620,10 @@ fieldset {
 
 .parse-progress-bar.is-active {
   animation: parse-shimmer 1.8s linear infinite;
-  background: linear-gradient(
-    90deg,
-    var(--red) 0%,
-    #e04a5c 45%,
-    var(--red) 90%
-  );
+  background: linear-gradient(90deg,
+      var(--red) 0%,
+      #e04a5c 45%,
+      var(--red) 90%);
   background-size: 200% 100%;
 }
 
@@ -2686,6 +2681,7 @@ fieldset {
 }
 
 @keyframes parse-dot-blink {
+
   0%,
   20% {
     opacity: 0.2;
@@ -3918,7 +3914,8 @@ fieldset {
   right: 0;
 }
 
-@media (pointer: coarse), (max-width: 767px) {
+@media (pointer: coarse),
+(max-width: 767px) {
   .planner-resize-handle {
     display: none;
   }

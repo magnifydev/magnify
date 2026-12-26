@@ -1,10 +1,16 @@
-import { TAGS } from '../data';
+import { TAG_ID_TO_VALUE, TAGS } from '../data';
 import { CourseDataType, CourseType } from '../types';
 import { isEmptyFieldValue, normalizeCourseIdForMatch } from './courseUtils';
 
 export const ALLOWED_TAGS = TAGS.map((t) => t.value);
 
 const TAG_ALIASES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    Object.entries(TAG_ID_TO_VALUE).map(([id, value]) => [
+      id.toLowerCase(),
+      value,
+    ])
+  ),
   ap: 'Advanced Placement',
   'advanced placement': 'Advanced Placement',
   eng: 'English',
@@ -477,10 +483,13 @@ export const applyCatalogDiff = (
   }
 
   for (const item of diff.changed) {
+    if (selectedChanged.has(item.key) && item.previousKey !== item.key) {
+      delete next[item.previousKey];
+    }
+  }
+
+  for (const item of diff.changed) {
     if (selectedChanged.has(item.key)) {
-      if (item.previousKey !== item.key) {
-        delete next[item.previousKey];
-      }
       next[item.key] = item.after;
     }
   }

@@ -365,7 +365,7 @@ export const extractErrorMessage = (error: unknown): string => {
   if (lower.includes('413') || lower.includes('too large')) {
     return 'A PDF section chunk was too large for inline parsing. Try a compressed PDF.';
   }
-  if (lower.includes('abort') || lower.includes('cancelled')) {
+  if (msg === 'Parsing cancelled.' || lower.includes('user cancelled')) {
     return 'Parsing cancelled.';
   }
   return msg || 'An unexpected error occurred while parsing the PDF.';
@@ -436,7 +436,14 @@ const generateModelText = async (
   if (signal.aborted) {
     throw new Error('Parsing cancelled.');
   }
-  const result = await model.generateContent(parts);
+  const abortPromise = new Promise<never>((_, reject) => {
+    const onAbort = () => reject(new Error('Parsing cancelled.'));
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  const result = await Promise.race([
+    model.generateContent(parts),
+    abortPromise,
+  ]);
   if (signal.aborted) {
     throw new Error('Parsing cancelled.');
   }
@@ -779,7 +786,7 @@ export const parseProgramOfStudiesPdf = async (
         count: 0,
       }));
 
-      let lastRequestStartedAt = 0;
+      const requestPace = { lastStartedAt: 0 };
       const minRequestIntervalMs = getMinRequestIntervalMs(modelName);
 
       for (let i = 0; i < batches.length; i++) {
@@ -789,9 +796,9 @@ export const parseProgramOfStudiesPdf = async (
         sectionStates[i].status = 'parsing';
         sectionStates[i].liveCount = 0;
 
-        if (i > 0 && lastRequestStartedAt > 0) {
+        if (i > 0 && requestPace.lastStartedAt > 0) {
           const waitRemainingMs =
-            minRequestIntervalMs - (Date.now() - lastRequestStartedAt);
+            minRequestIntervalMs - (Date.now() - requestPace.lastStartedAt);
           if (waitRemainingMs > 0) {
             emit({
               phase: 'sections',
@@ -809,7 +816,7 @@ export const parseProgramOfStudiesPdf = async (
             await delay(waitRemainingMs, signal);
           }
         }
-        lastRequestStartedAt = Date.now();
+        requestPace.lastStartedAt = Date.now();
 
         emit({
           phase: 'sections',
@@ -891,12 +898,22 @@ export const parseProgramOfStudiesPdf = async (
                 const secondPages = pagesSlice.slice(
                   pagesSlice.length >= 3 ? mid - 1 : mid
                 );
+                const waitFirst =
+                  minRequestIntervalMs -
+                  (Date.now() - requestPace.lastStartedAt);
+                if (waitFirst > 0) await delay(waitFirst, signal);
+                requestPace.lastStartedAt = Date.now();
                 const firstHalf = await parseTextBatch(
                   firstPages,
                   `Pages ${firstPages[0].pageNumber}–${
                     firstPages[firstPages.length - 1].pageNumber
                   }`
                 );
+                const waitSecond =
+                  minRequestIntervalMs -
+                  (Date.now() - requestPace.lastStartedAt);
+                if (waitSecond > 0) await delay(waitSecond, signal);
+                requestPace.lastStartedAt = Date.now();
                 const secondHalf = await parseTextBatch(
                   secondPages,
                   `Pages ${secondPages[0].pageNumber}–${
@@ -954,18 +971,22 @@ export const parseProgramOfStudiesPdf = async (
             });
             try {
               const waitMs =
-                minRequestIntervalMs - (Date.now() - lastRequestStartedAt);
+                minRequestIntervalMs - (Date.now() - requestPace.lastStartedAt);
               if (waitMs > 0) await delay(waitMs, signal);
-              lastRequestStartedAt = Date.now();
-              const recoveryText = await generateModelText(
-                courseModel,
-                [
-                  `${COURSE_EXTRACTION_INSTRUCTIONS(
-                    ''
-                  )}\n\nIMPORTANT: Specifically extract ONLY these missed courses (if they have full course descriptions below): ${missingIds.join(
-                    ', '
-                  )}.\n\n---\n${batch.text}`,
-                ],
+              requestPace.lastStartedAt = Date.now();
+              const recoveryText = await runWithRetry(
+                () =>
+                  generateModelText(
+                    courseModel,
+                    [
+                      `${COURSE_EXTRACTION_INSTRUCTIONS(
+                        ''
+                      )}\n\nIMPORTANT: Specifically extract ONLY these missed courses (if they have full course descriptions below): ${missingIds.join(
+                        ', '
+                      )}.\n\n---\n${batch.text}`,
+                    ],
+                    signal
+                  ),
                 signal
               );
               const recoveryParsed = JSON.parse(recoveryText) as {
@@ -1215,6 +1236,8 @@ export const parseProgramOfStudiesPdf = async (
     }));
 
     // Step 2: Slice and extract each department section independently
+    const minVisualIntervalMs = 4200;
+    const visualPace = { lastStartedAt: 0 };
     for (let i = 0; i < sections.length; i++) {
       if (signal.aborted) throw new Error('Parsing cancelled.');
       const section = sections[i];
@@ -1262,6 +1285,10 @@ export const parseProgramOfStudiesPdf = async (
           try {
             return await runWithRetry(
               async () => {
+                const waitMs =
+                  minVisualIntervalMs - (Date.now() - visualPace.lastStartedAt);
+                if (waitMs > 0) await delay(waitMs, signal);
+                visualPace.lastStartedAt = Date.now();
                 const text = await generateModelText(
                   courseModel,
                   [
@@ -1302,8 +1329,18 @@ export const parseProgramOfStudiesPdf = async (
             );
           } catch (err) {
             if (signal.aborted) throw err;
+            const lower = (
+              err instanceof Error ? err.message : String(err)
+            ).toLowerCase();
+            const isHardApiError =
+              lower.includes('429') ||
+              lower.includes('quota') ||
+              lower.includes('resource_exhausted') ||
+              lower.includes('permission') ||
+              lower.includes('403') ||
+              lower.includes('app check');
             // If a multi-page chunk fails (e.g. truncated JSON), retry by halving with 1-page overlap
-            if (endPage > startPage) {
+            if (!isHardApiError && endPage > startPage) {
               const mid = Math.floor((startPage + endPage) / 2);
               const firstEnd = mid;
               const secondStart = endPage - startPage >= 2 ? mid : mid + 1;
@@ -1333,10 +1370,11 @@ export const parseProgramOfStudiesPdf = async (
         for (const raw of rawList) {
           const normalized = normalizeParsedCourse(raw);
           if (!normalized) continue;
+          const taggedCourse = withInferredPrefixTags(normalized.course);
           const outcome = mergeParsedCourse(
             parsedCourses,
             normalized.key,
-            normalized.course
+            taggedCourse
           );
           if (outcome === 'added') {
             sectionCount += 1;

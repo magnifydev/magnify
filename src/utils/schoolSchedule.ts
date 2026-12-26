@@ -38,8 +38,13 @@ export const getSchoolDays = (
   const start =
     startQuarter === 1
       ? calendar.firstDay[grade === 9 ? 'freshman' : 'upperclass']
-      : addDays(calendar.quarterEnds[startQuarter - 2], 1);
+      : calendar.quarterEnds[startQuarter - 2]
+      ? addDays(calendar.quarterEnds[startQuarter - 2], 1)
+      : '';
   const end = calendar.quarterEnds[startQuarter + spanQuarters - 2];
+  if (!start || !end || !isDate(start) || !isDate(end) || start > end) {
+    return [];
+  }
   const noSchool = new Set(calendar.noSchool);
   return weekdaysBetween(start, end).filter((d) => !noSchool.has(d));
 };

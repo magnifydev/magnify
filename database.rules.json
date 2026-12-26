@@ -12,6 +12,10 @@
       ".read": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",
       ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5"
     },
+    "backupMeta": {
+      ".read": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",
+      ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5"
+    },
     "adminEmails": {
       ".read": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",
       ".write": "auth != null && auth.token.email_verified == true && root.child('adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('level').val() === 5",

@@ -48,6 +48,7 @@ import {
   FC,
   memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -230,6 +231,9 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   const [deptFilter, setDeptFilter] = useState('all');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [creditsDraft, setCreditsDraft] = useState('');
+  const skipCreditsBlurRef = useRef(false);
+  const activeResizeCleanupRef = useRef<(() => void) | null>(null);
+  const deferredQuery = useDeferredValue(query);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [resizingId, setResizingId] = useState<string | null>(null);
   const justResizedRef = useRef(false);
@@ -331,6 +335,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   }, [selectedItem]);
 
   const commitCreditsDraft = useCallback(() => {
+    if (skipCreditsBlurRef.current) {
+      skipCreditsBlurRef.current = false;
+      return;
+    }
     if (!selectedItem) return;
     const trimmed = creditsDraft.trim();
     const parsed = Number(trimmed);
@@ -400,8 +408,15 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     return map;
   }, [plan.items]);
 
+  useEffect(() => {
+    return () => {
+      activeResizeCleanupRef.current?.();
+      activeResizeCleanupRef.current = null;
+    };
+  }, []);
+
   const filteredEntries = useMemo(() => {
-    const q = query.trim();
+    const q = deferredQuery.trim();
     const byDept =
       deptFilter === 'all'
         ? entries
@@ -421,7 +436,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           a.entry.course.coursename.localeCompare(b.entry.course.coursename)
       )
       .map((s) => s.entry);
-  }, [deptFilter, entries, query]);
+  }, [deferredQuery, deptFilter, entries]);
 
   const targetGradeForAdd: GradeYear =
     activeTab === 'all' ? pickerGrade : activeTab;
@@ -695,6 +710,9 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
+        if (activeResizeCleanupRef.current === cleanup) {
+          activeResizeCleanupRef.current = null;
+        }
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', handlePointerUp);
         window.removeEventListener('pointercancel', handleCancel);
@@ -704,6 +722,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         setResizingId(null);
         setDropPreview(null);
       };
+      activeResizeCleanupRef.current = cleanup;
 
       const handleCancel = () => {
         justResizedRef.current = true;
@@ -1245,7 +1264,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
               type="number"
               className="field-input"
               min={0}
-              step={0.5}
+              step="any"
               value={creditsDraft}
               onChange={(e) => setCreditsDraft(e.target.value)}
               onBlur={commitCreditsDraft}
@@ -1253,6 +1272,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                 if (e.key === 'Enter') {
                   e.currentTarget.blur();
                 } else if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  skipCreditsBlurRef.current = true;
                   setCreditsDraft(String(selectedItem.credits));
                   e.currentTarget.blur();
                 }
@@ -1709,7 +1730,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                 </span>
                 <input
                   type="number"
-                  step="0.5"
+                  step="any"
                   min="0"
                   placeholder="e.g. 5"
                   className="field-input"

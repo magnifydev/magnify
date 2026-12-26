@@ -49,8 +49,11 @@ const CalendarReviewDialog: FC<ReviewDialogProps> = ({
     e.preventDefault();
     if (problems.length > 0) return;
     setIsSaving(true);
-    await onSave(calendar);
-    setIsSaving(false);
+    try {
+      await onSave(calendar);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const renderStatus = () => {
@@ -162,6 +165,7 @@ const CalendarReviewDialog: FC<ReviewDialogProps> = ({
             <label className="field">
               <span className="field-label">Days off</span>
               <textarea
+                aria-label="Days off"
                 className="field-input field-textarea calendar-review-dates"
                 value={daysOff}
                 onChange={(e) => {
@@ -169,6 +173,9 @@ const CalendarReviewDialog: FC<ReviewDialogProps> = ({
                   update({ noSchool: fromLines(e.target.value) });
                 }}
               />
+              <span className="field-hint">
+                One YYYY-MM-DD per line. Weekend dates are ignored.
+              </span>
             </label>
             <label className="field">
               <span className="field-label">Early dismissals</span>

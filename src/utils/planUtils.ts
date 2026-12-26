@@ -463,7 +463,10 @@ export const buildPlannedCourse = (
   startPeriod: number
 ): PlannedCourse => {
   const spanQuarters = inferSpanQuarters(course.length, course.format);
-  const spanPeriods = inferSpanPeriods(course.format);
+  const rawSpanPeriods = inferSpanPeriods(course.format);
+  const spanPeriods: 1 | 2 | 3 | 4 = isSpecialPeriod(startPeriod)
+    ? 1
+    : rawSpanPeriods;
   return {
     id: `${courseKey}-${grade}-${startQuarter}-${startPeriod}-${Date.now().toString(
       36
@@ -674,16 +677,28 @@ export const formatPlanAsCsv = (plan: FourYearPlan): string => {
         .join(',')
     );
 
-    for (let period = 1; period <= PERIOD_COUNT; period++) {
-      const cells: string[] = ['', `Period ${period}`];
+    for (const rowDef of PLANNER_ROWS) {
+      const cells: string[] = [
+        '',
+        rowDef.kind === 'regular' ? `Period ${rowDef.period}` : rowDef.label,
+      ];
       for (let quarter = 1; quarter <= 4; quarter++) {
-        const match = yearItems.find(
-          (item) =>
-            quarter >= item.startQuarter &&
-            quarter <= item.startQuarter + item.spanQuarters - 1 &&
-            period >= item.startPeriod &&
-            period <= item.startPeriod + item.spanPeriods - 1
-        );
+        const match = yearItems.find((item) => {
+          if (
+            quarter < item.startQuarter ||
+            quarter > item.startQuarter + item.spanQuarters - 1
+          ) {
+            return false;
+          }
+          if (rowDef.kind !== 'regular') {
+            return item.startPeriod === rowDef.period;
+          }
+          if (isSpecialPeriod(item.startPeriod)) return false;
+          return (
+            rowDef.period >= item.startPeriod &&
+            rowDef.period <= item.startPeriod + item.spanPeriods - 1
+          );
+        });
         cells.push(match ? `${match.coursename} (${match.courseid})` : '');
       }
       rows.push(cells.map(csvEscape).join(','));
