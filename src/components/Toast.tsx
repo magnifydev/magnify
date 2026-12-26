@@ -1,17 +1,43 @@
 import { ToastState } from '../hooks/useToast';
 import { CheckIcon, CloseIcon } from './Icons';
-import { FC, memo } from 'react';
+import { FC, memo, useEffect, useRef } from 'react';
 
 interface ToastProps {
   toast: ToastState | null;
   onDismiss: () => void;
 }
 
+type PopoverElement = HTMLDivElement & {
+  showPopover?: () => void;
+  hidePopover?: () => void;
+};
+
 const ToastComponent: FC<ToastProps> = ({ toast, onDismiss }) => {
+  const ref = useRef<PopoverElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !toast || typeof el.showPopover !== 'function') return;
+    el.setAttribute('popover', 'manual');
+    try {
+      el.showPopover();
+    } catch {
+      // Ignore if already open in the top layer
+    }
+    return () => {
+      try {
+        if (typeof el.hidePopover === 'function') el.hidePopover();
+      } catch {
+        // Ignore if already detached/hidden
+      }
+    };
+  }, [toast]);
+
   if (!toast) return null;
 
   return (
     <div
+      ref={ref}
       key={toast.id}
       className={`toast ${toast.isError ? 'toast--error' : ''}`}
       role="status"

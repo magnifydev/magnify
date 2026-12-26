@@ -2207,6 +2207,7 @@ fieldset {
   align-items: center;
   animation: toast-in 200ms var(--ease);
   background: var(--surface);
+  border: 0;
   border-radius: var(--r-pill);
   bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--shadow-card);
@@ -2216,9 +2217,12 @@ fieldset {
   font-weight: 500;
   gap: 10px;
   left: 50%;
+  margin: 0;
   max-width: calc(100vw - 28px);
   padding: 8px 8px 8px 9px;
   position: fixed;
+  right: auto;
+  top: auto;
   transform: translateX(-50%);
   z-index: 60;
 }
@@ -3782,6 +3786,10 @@ fieldset {
   pointer-events: none;
 }
 
+.planner-grid.is-dragging-any .planner-block {
+  pointer-events: none;
+}
+
 .planner-block-remove {
   align-items: center;
   background: rgba(255, 255, 255, 0.72);
@@ -3917,6 +3925,14 @@ fieldset {
 }
 
 @media (max-width: 767px) {
+  .planner-btn-label {
+    display: none;
+  }
+
+  .planner-export-btn:has(.planner-btn-label) {
+    padding: 7px 9px;
+  }
+
   .modal-form .planner-inspector-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

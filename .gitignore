@@ -132,3 +132,6 @@ yarn-error.log*
 # Agents
 .agents/
 skills-lock.json
+
+# Generated PDF.js worker (copied from node_modules on prestart/prebuild)
+public/pdf.worker.min.js

@@ -282,7 +282,7 @@ export const hasSlotConflict = (
  * Snaps a starting period to valid Linn-Mar block boundaries:
  * - Special rows (Early=0, Flex AM=9, Flex PM=10): single row only
  * - Block (2 periods): P1-P2, P3-P4, P5-P6, P7-P8
- * - SuperBlock (4 periods): P1-P4, P5-P8
+ * - SuperBlock (4 periods): P1-P4, P3-P6, P5-P8
  * - Skinny (1 period): any period 1..8
  */
 export const snapStartPeriod = (
@@ -297,14 +297,14 @@ export const snapStartPeriod = (
     return Math.floor((clamped - 1) / 2) * 2 + 1;
   }
   if (spanPeriods === 4) {
-    return Math.floor((clamped - 1) / 4) * 4 + 1;
+    return Math.min(Math.floor((clamped - 1) / 2) * 2 + 1, 5);
   }
   return Math.min(clamped, PERIOD_COUNT - spanPeriods + 1);
 };
 
 export const getValidStartPeriods = (spanPeriods: 1 | 2 | 3 | 4): number[] => {
   if (spanPeriods === 2) return [1, 3, 5, 7];
-  if (spanPeriods === 4) return [1, 5];
+  if (spanPeriods === 4) return [1, 3, 5];
   const maxStart = PERIOD_COUNT - spanPeriods + 1;
   return Array.from({ length: maxStart }, (_, i) => i + 1);
 };
@@ -613,8 +613,9 @@ export const computeResizedSlot = (
     const snappedStart = snapStartPeriod(startP, nextSpanPeriods);
     const snappedEnd = snappedStart + nextSpanPeriods - 1;
     const coversAnchor = snappedStart <= anchorP && snappedEnd >= anchorP;
+    const cappedTarget = dir.includes('n') ? startP : endP;
     const coversTarget =
-      snappedStart <= clampedTargetPeriod && snappedEnd >= clampedTargetPeriod;
+      snappedStart <= cappedTarget && snappedEnd >= cappedTarget;
 
     // Keep the original vertical slot if block snapping would shift away from the anchor or target.
     if (coversAnchor && coversTarget) {
@@ -631,10 +632,15 @@ export const computeResizedSlot = (
   };
 };
 
-export const sumCredits = (items: PlannedCourse[], grade?: GradeYear): number =>
-  items
+export const sumCredits = (
+  items: PlannedCourse[],
+  grade?: GradeYear
+): number => {
+  const total = items
     .filter((i) => (grade === undefined ? true : i.grade === grade))
     .reduce((sum, item) => sum + (Number(item.credits) || 0), 0);
+  return Math.round(total * 100) / 100;
+};
 
 const csvEscape = (value: string | number): string => {
   const str = String(value);

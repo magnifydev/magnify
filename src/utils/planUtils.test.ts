@@ -356,12 +356,12 @@ describe('planUtils', () => {
 
   test('snaps Block and SuperBlock start periods to valid aligned pairs', () => {
     expect(getValidStartPeriods(2)).toEqual([1, 3, 5, 7]);
-    expect(getValidStartPeriods(4)).toEqual([1, 5]);
+    expect(getValidStartPeriods(4)).toEqual([1, 3, 5]);
     expect(snapStartPeriod(2, 2)).toBe(1);
     expect(snapStartPeriod(4, 2)).toBe(3);
     expect(snapStartPeriod(6, 2)).toBe(5);
     expect(snapStartPeriod(8, 2)).toBe(7);
-    expect(snapStartPeriod(3, 4)).toBe(1);
+    expect(snapStartPeriod(3, 4)).toBe(3);
     expect(snapStartPeriod(7, 4)).toBe(5);
     expect(snapStartPeriod(4, 1)).toBe(4);
   });
@@ -562,12 +562,12 @@ describe('planUtils', () => {
     });
 
     // Southeast corner dragged from P3-P4 to P6 (row index 7):
-    // no aligned 4-period block covers both P3 and P6, so vertical span stays anchored at P3-P4.
+    // aligns cleanly to middle-of-day SuperBlock B2-B3 (P3-P6).
     expect(computeResizedSlot(item, 'se', 4, 7)).toEqual({
       startQuarter: 2,
       spanQuarters: 3,
       startPeriod: 3,
-      spanPeriods: 2,
+      spanPeriods: 4,
     });
 
     // P2 skinny dragged down to P3 (row index 4):
@@ -590,6 +590,22 @@ describe('planUtils', () => {
       startQuarter: 2,
       spanQuarters: 2,
       startPeriod: 1,
+      spanPeriods: 4,
+    });
+
+    // Dragging past the 4-period limit caps at SuperBlock instead of canceling.
+    const blockB1: PlannedCourse = { ...item, startPeriod: 1, spanPeriods: 2 };
+    expect(computeResizedSlot(blockB1, 's', 2, 6)).toEqual({
+      startQuarter: 2,
+      spanQuarters: 2,
+      startPeriod: 1,
+      spanPeriods: 4,
+    });
+    const blockB4: PlannedCourse = { ...item, startPeriod: 7, spanPeriods: 2 };
+    expect(computeResizedSlot(blockB4, 'n', 2, 5)).toEqual({
+      startQuarter: 2,
+      spanQuarters: 2,
+      startPeriod: 5,
       spanPeriods: 4,
     });
 

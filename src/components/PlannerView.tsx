@@ -74,7 +74,7 @@ interface PlannerViewProps {
     course: CourseType,
     grade: GradeYear,
     preferredSlot?: { startQuarter: Quarter; startPeriod: number }
-  ) => { ok: boolean; reason?: string };
+  ) => { ok: boolean; reason?: string; splitCount?: number };
   onMoveCourse: (
     itemId: string,
     next: {
@@ -136,9 +136,9 @@ const getResizeCursor = (dir: ResizeDir): string => {
 const SYNC_LABELS: Record<PlanSyncStatus, string> = {
   local: 'Saved in browser',
   loading: 'Loading plan…',
-  saving: 'Syncing…',
-  synced: 'Synced to account',
-  error: 'Sync failed (saved locally)',
+  saving: 'Saving…',
+  synced: 'Saved to account',
+  error: 'Save failed (saved locally)',
 };
 
 const buildFileName = (
@@ -442,6 +442,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       const result = onAddCourse(entry.key, entry.course, targetGradeForAdd);
       if (!result.ok) {
         onNotify(result.reason || 'Could not add course.', true);
+      } else if (result.splitCount && result.splitCount > 1) {
+        onNotify(
+          `Added ${entry.course.coursename} to Grade ${targetGradeForAdd} in ${result.splitCount} parts`
+        );
       } else {
         onNotify(
           `Added ${entry.course.coursename} to Grade ${targetGradeForAdd}`
@@ -532,7 +536,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       setCustomFormat('');
       setCustomTag('');
       setIsCustomOpen(false);
-      onNotify(`Added ${name} to Grade ${targetGradeForAdd}`);
+      onNotify(
+        result.splitCount && result.splitCount > 1
+          ? `Added ${name} to Grade ${targetGradeForAdd} in ${result.splitCount} parts`
+          : `Added ${name} to Grade ${targetGradeForAdd}`
+      );
     },
     [
       customCode,
@@ -899,7 +907,9 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
 
         <div className="planner-grid-scroll">
           <div
-            className="planner-grid"
+            className={`planner-grid ${
+              draggingId !== null ? 'is-dragging-any' : ''
+            }`}
             role="grid"
             aria-label={`${GRADE_LABELS[grade]} schedule`}
           >
@@ -1468,10 +1478,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   if (onUndo()) onNotify('Undid last change');
                 }}
                 disabled={!canUndo}
+                aria-label="Undo"
                 title="Undo last change (Cmd/Ctrl + Z)"
               >
                 <RotateCcwIcon />
-                <span>Undo</span>
+                <span className="planner-btn-label">Undo</span>
               </button>
             )}
             {onRedo && (
@@ -1482,10 +1493,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   if (onRedo()) onNotify('Redid change');
                 }}
                 disabled={!canRedo}
+                aria-label="Redo"
                 title="Redo (Cmd/Ctrl + Shift + Z)"
               >
                 <RotateCwIcon />
-                <span>Redo</span>
+                <span className="planner-btn-label">Redo</span>
               </button>
             )}
             <ExportMenu
@@ -1501,7 +1513,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           <div className="planner-status-bar">
             <span
               className={`planner-sync-pill is-${syncStatus}`}
-              title={SYNC_LABELS[syncStatus]}
+              title={
+                syncStatus === 'synced'
+                  ? 'Saved to your account. Reload other browsers or devices to load updates.'
+                  : SYNC_LABELS[syncStatus]
+              }
             >
               {renderSyncIcon(syncStatus)}
               <span>

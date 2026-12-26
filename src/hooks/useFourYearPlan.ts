@@ -178,6 +178,39 @@ export const useFourYearPlan = (uid?: string | null) => {
     };
   }, []);
 
+  // Sync edits made in other open tabs via localStorage without extra Firebase writes.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== storageKey || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as Partial<FourYearPlan>;
+        const normalized: FourYearPlan = {
+          updatedAt:
+            typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+          notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+          items: Array.isArray(parsed.items) ? parsed.items : [],
+        };
+        if (
+          !planRef.current.updatedAt ||
+          (normalized.updatedAt &&
+            normalized.updatedAt > planRef.current.updatedAt)
+        ) {
+          historyRef.current = [];
+          redoRef.current = [];
+          setCanUndo(false);
+          setCanRedo(false);
+          planRef.current = normalized;
+          setPlan(normalized);
+        }
+      } catch {
+        // Ignore malformed storage entries from other tabs
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [storageKey]);
+
   const persistPlan = useCallback(
     (next: FourYearPlan) => {
       writeLocalPlan(storageKey, next);
@@ -269,6 +302,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       grade: GradeYear,
       preferredSlot?: { startQuarter: Quarter; startPeriod: number }
     ): { ok: boolean; reason?: string; splitCount?: number } => {
+      const currentItems = planRef.current.items;
       // Handle mixed semester formats (e.g. AP Calc BC: Skinny Sem 1 + Block Sem 2)
       if (isMixedSemesterFormat(course.format) && !preferredSlot) {
         const lowerFmt = (course.format ?? '').toLowerCase();
@@ -287,14 +321,14 @@ export const useFourYearPlan = (uid?: string | null) => {
         for (const blockStart of [1, 3, 5, 7]) {
           const sem2Start = blockStart;
           const sem1Start = sem1IsSkinny ? blockStart + 1 : blockStart;
-          const ok1 = !hasSlotConflict(plan.items, {
+          const ok1 = !hasSlotConflict(currentItems, {
             grade,
             startQuarter: 1,
             spanQuarters: 2,
             startPeriod: sem1Start,
             spanPeriods: sem1Periods,
           });
-          const ok2 = !hasSlotConflict(plan.items, {
+          const ok2 = !hasSlotConflict(currentItems, {
             grade,
             startQuarter: 3,
             spanQuarters: 2,
@@ -309,7 +343,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
         const slot1 = pair
           ? { startQuarter: 1 as Quarter, startPeriod: pair.p1 }
-          : findFirstOpenSlot(plan.items, grade, 2, sem1Periods);
+          : findFirstOpenSlot(currentItems, grade, 2, sem1Periods);
         if (!slot1) {
           return {
             ok: false,
@@ -333,7 +367,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           primaryTag: pickPrimaryTag(course.tags),
         };
 
-        const tempItems = [...plan.items, firstPart];
+        const tempItems = [...currentItems, firstPart];
         const slot2 = pair
           ? { startQuarter: 3 as Quarter, startPeriod: pair.p2 }
           : findFirstOpenSlot(tempItems, grade, 2, sem2Periods);
@@ -390,7 +424,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           const pSpan: 1 | 2 | 3 | 4 = isSpecialPeriod(p) ? 1 : spanPeriods;
           return segments.every(
             (seg) =>
-              !hasSlotConflict(plan.items, {
+              !hasSlotConflict(currentItems, {
                 grade,
                 startQuarter: seg.startQuarter,
                 spanQuarters: seg.spanQuarters,
@@ -450,7 +484,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
       if (
         slot &&
-        hasSlotConflict(plan.items, {
+        hasSlotConflict(currentItems, {
           grade,
           startQuarter: slot.startQuarter,
           spanQuarters,
@@ -467,7 +501,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       if (!slot) {
         if (specialPeriods.length > 0) {
           slot = findFirstOpenSlot(
-            plan.items,
+            currentItems,
             grade,
             spanQuarters,
             1,
@@ -476,7 +510,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         }
         if (!slot) {
           slot = findFirstOpenSlot(
-            plan.items,
+            currentItems,
             grade,
             spanQuarters,
             spanPeriods
@@ -487,7 +521,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       if (!slot) {
         // Split multi-quarter courses across non-contiguous open slots when available
         const splitSlots = findSplitOpenSlots(
-          plan.items,
+          currentItems,
           grade,
           spanQuarters,
           spanPeriods
@@ -547,7 +581,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       }));
       return { ok: true };
     },
-    [commitPlan, plan.items]
+    [commitPlan]
   );
 
   const moveCourseInPlan = useCallback(
@@ -562,7 +596,8 @@ export const useFourYearPlan = (uid?: string | null) => {
         credits?: number;
       }
     ): { ok: boolean; reason?: string } => {
-      const existing = plan.items.find((i) => i.id === itemId);
+      const currentItems = planRef.current.items;
+      const existing = currentItems.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
 
       const nextSpanPeriods = next.spanPeriods ?? existing.spanPeriods;
@@ -583,7 +618,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         credits: nextCredits,
       };
 
-      if (hasSlotConflict(plan.items, candidate, itemId)) {
+      if (hasSlotConflict(currentItems, candidate, itemId)) {
         return {
           ok: false,
           reason: 'That slot overlaps another course or goes out of bounds.',
@@ -596,7 +631,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       }));
       return { ok: true };
     },
-    [commitPlan, plan.items]
+    [commitPlan]
   );
 
   const removeCourseFromPlan = useCallback(
@@ -628,7 +663,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const splitCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
-      const existing = plan.items.find((i) => i.id === itemId);
+      const existing = planRef.current.items.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
       const split = splitPlannedCourse(existing);
       if (!split) {
@@ -643,14 +678,15 @@ export const useFourYearPlan = (uid?: string | null) => {
       }));
       return { ok: true };
     },
-    [commitPlan, plan.items]
+    [commitPlan]
   );
 
   const mergeCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
-      const existing = plan.items.find((i) => i.id === itemId);
+      const currentItems = planRef.current.items;
+      const existing = currentItems.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
-      const partner = findMergePartner(plan.items, existing);
+      const partner = findMergePartner(currentItems, existing);
       if (!partner) {
         return {
           ok: false,
@@ -682,7 +718,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       }));
       return { ok: true };
     },
-    [commitPlan, plan.items]
+    [commitPlan]
   );
 
   const updateCustomCourseDetails = useCallback(
@@ -695,7 +731,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         primaryTag?: string;
       }
     ): { ok: boolean; reason?: string } => {
-      const existing = plan.items.find((i) => i.id === itemId);
+      const existing = planRef.current.items.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
       const nextCredits =
         Number.isFinite(details.credits) && details.credits >= 0
@@ -726,7 +762,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       }));
       return { ok: true };
     },
-    [commitPlan, plan.items]
+    [commitPlan]
   );
 
   return {
