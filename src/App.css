@@ -1825,7 +1825,7 @@ fieldset {
   gap: var(--info-gap);
   margin: 0 auto;
   max-width: 1020px;
-  padding-top: var(--grid-gap);
+  padding-top: clamp(22px, 4vw, 32px);
   width: 100%;
 }
 
