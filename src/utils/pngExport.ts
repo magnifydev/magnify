@@ -77,9 +77,7 @@ const wrapText = (
         ) {
           rest = rest.slice(0, -1).trimEnd();
         }
-        lines.push(
-          ctx.measureText(rest).width <= maxWidth ? rest : `${rest}…`
-        );
+        lines.push(ctx.measureText(rest).width <= maxWidth ? rest : `${rest}…`);
         return lines;
       }
       current = words[i];
@@ -117,11 +115,13 @@ const drawCourseBlock = (
   const showId = h >= 42;
   ctx.font = `700 12.5px ${fontFamily}`;
   const availableNameH = h - 10 - (showId ? idLineH + gapY : 0);
-  const maxLines = Math.max(1, Math.min(3, Math.floor(availableNameH / nameLineH)));
+  const maxLines = Math.max(
+    1,
+    Math.min(3, Math.floor(availableNameH / nameLineH))
+  );
   const lines = wrapText(ctx, item.coursename, maxTextW, maxLines);
 
-  const totalTextH =
-    (showId ? idLineH + gapY : 0) + lines.length * nameLineH;
+  const totalTextH = (showId ? idLineH + gapY : 0) + lines.length * nameLineH;
   let textY = y + (h - totalTextH) / 2;
 
   ctx.textBaseline = 'middle';
@@ -298,7 +298,11 @@ export const buildPlanPng = async (
     ctx.fill();
     ctx.fillStyle = redDark;
     ctx.textAlign = 'center';
-    ctx.fillText(yrPillText, yrPillX + yrPillW / 2, yrPillY + yrPillH / 2 + 0.5);
+    ctx.fillText(
+      yrPillText,
+      yrPillX + yrPillW / 2,
+      yrPillY + yrPillH / 2 + 0.5
+    );
     ctx.textAlign = 'left';
 
     const gridX = pagePad + cardPad;

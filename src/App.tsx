@@ -239,8 +239,8 @@ const App: FC = () => {
       activeValues.length === 0
         ? entries
         : entries.filter((entry) =>
-          activeValues.some((value) => entry.tagSet.has(value))
-        );
+            activeValues.some((value) => entry.tagSet.has(value))
+          );
 
     if (!query) {
       if (sortMode === 'id') {
@@ -398,10 +398,10 @@ const App: FC = () => {
                   activeView === 'planner'
                     ? 'Loading planner…'
                     : activeView === 'manage'
-                      ? 'Loading Catalog Studio…'
-                      : activeView === 'info'
-                        ? 'Loading info…'
-                        : 'Loading courses…'
+                    ? 'Loading Catalog Studio…'
+                    : activeView === 'info'
+                    ? 'Loading info…'
+                    : 'Loading courses…'
                 }
               />
             ) : activeView === 'courses' ? (

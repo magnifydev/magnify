@@ -92,7 +92,6 @@ textarea {
 }
 
 @media (max-width: 767px) {
-
   input,
   select,
   textarea {
@@ -223,7 +222,7 @@ fieldset {
 
 .app-nav.is-resizing .app-nav-brand,
 .app-nav.is-resizing .app-nav-collapse,
-.app-nav.is-resizing~.back-to-top {
+.app-nav.is-resizing ~ .back-to-top {
   transition: none !important;
 }
 
@@ -521,16 +520,20 @@ fieldset {
   }
 
   .app-nav-indicator::before {
-    background: radial-gradient(circle at 0 0,
-        transparent 19.5px,
-        var(--bg) 20px);
+    background: radial-gradient(
+      circle at 0 0,
+      transparent 19.5px,
+      var(--bg) 20px
+    );
     top: -20px;
   }
 
   .app-nav-indicator::after {
-    background: radial-gradient(circle at 0 100%,
-        transparent 19.5px,
-        var(--bg) 20px);
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent 19.5px,
+      var(--bg) 20px
+    );
     bottom: -20px;
   }
 
@@ -1180,13 +1183,13 @@ input[type='search']::-webkit-search-decoration {
   z-index: 1;
 }
 
-.course-card--venture>.course-id-badge {
+.course-card--venture > .course-id-badge {
   background: var(--red-tint);
   box-shadow: rgba(141, 22, 37, 0.18) 0px 0px 0px 1.5px;
   color: var(--red-dark);
 }
 
-.course-card--nested>.course-id-badge {
+.course-card--nested > .course-id-badge {
   background: var(--surface);
   box-shadow: rgba(141, 22, 37, 0.18) 0px 0px 0px 1.5px;
   color: var(--red-dark);
@@ -1229,7 +1232,7 @@ input[type='search']::-webkit-search-decoration {
   color: var(--red-dark);
 }
 
-.course-card--venture>.course-card-header .card-icon-btn:hover {
+.course-card--venture > .course-card-header .card-icon-btn:hover {
   background: rgba(255, 255, 255, 0.75);
 }
 
@@ -1271,7 +1274,7 @@ input[type='search']::-webkit-search-decoration {
   padding: 3px 9px;
 }
 
-.course-card--venture>.course-card-tags .course-card-tag {
+.course-card--venture > .course-card-tags .course-card-tag {
   background: rgba(255, 255, 255, 0.85);
   color: var(--red-dark);
 }
@@ -1286,7 +1289,7 @@ input[type='search']::-webkit-search-decoration {
   padding: 10px 0;
 }
 
-.course-card--venture>.course-meta {
+.course-card--venture > .course-meta {
   border-color: var(--red-border);
 }
 
@@ -1378,7 +1381,7 @@ input[type='search']::-webkit-search-decoration {
   text-underline-offset: 2px;
 }
 
-.course-card--venture>.course-desc-block .desc-toggle {
+.course-card--venture > .course-desc-block .desc-toggle {
   color: var(--red-dark);
 }
 
@@ -1665,7 +1668,7 @@ input[type='search']::-webkit-search-decoration {
   word-break: break-word;
 }
 
-.form-alert>span {
+.form-alert > span {
   max-width: 100%;
   min-width: 0;
 }
@@ -2317,7 +2320,6 @@ input[type='search']::-webkit-search-decoration {
 }
 
 @media (max-width: 767px) {
-
   /* Keeps the floating Top button clear of the last row. */
   .info-page {
     padding-bottom: calc(var(--info-gap) * 2);
@@ -2431,15 +2433,14 @@ input[type='search']::-webkit-search-decoration {
   z-index: 30;
 }
 
-.app-nav.is-collapsed~.back-to-top {
+.app-nav.is-collapsed ~ .back-to-top {
   bottom: max(26px, env(safe-area-inset-bottom, 0px) - 2px);
   right: calc(var(--page-pad) + 6px);
 }
 
 @media (min-width: 768px) {
-
   .back-to-top,
-  .app-nav.is-collapsed~.back-to-top {
+  .app-nav.is-collapsed ~ .back-to-top {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--red-soft);
@@ -2691,7 +2692,6 @@ input[type='search']::-webkit-search-decoration {
 }
 
 @media (forced-colors: active) {
-
   .course-card,
   .tag-pill,
   .drawer-panel,
@@ -2888,10 +2888,12 @@ input[type='search']::-webkit-search-decoration {
 
 .parse-progress-bar.is-active {
   animation: parse-shimmer 1.8s linear infinite;
-  background: linear-gradient(90deg,
-      var(--red) 0%,
-      #e04a5c 45%,
-      var(--red) 90%);
+  background: linear-gradient(
+    90deg,
+    var(--red) 0%,
+    #e04a5c 45%,
+    var(--red) 90%
+  );
   background-size: 200% 100%;
 }
 
@@ -2949,7 +2951,6 @@ input[type='search']::-webkit-search-decoration {
 }
 
 @keyframes parse-dot-blink {
-
   0%,
   20% {
     opacity: 0.2;
@@ -4245,8 +4246,7 @@ input[type='search']::-webkit-search-decoration {
   right: 0;
 }
 
-@media (pointer: coarse),
-(max-width: 767px) {
+@media (pointer: coarse), (max-width: 767px) {
   .planner-resize-handle {
     display: none;
   }
