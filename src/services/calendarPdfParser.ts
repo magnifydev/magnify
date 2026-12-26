@@ -34,7 +34,7 @@ export const parseCalendarPdf = async (
     const [buffer, modelName, ai] = await Promise.all([
       file.arrayBuffer(),
       getAiModelName(),
-      import('firebase/ai'),
+      import('firebase/ai')
     ]);
     const model = ai.getGenerativeModel(
       ai.getAI(app, { backend: new ai.GoogleAIBackend() }),
@@ -48,18 +48,18 @@ export const parseCalendarPdf = async (
               firstDay: ai.Schema.object({
                 properties: {
                   freshman: ai.Schema.string(),
-                  upperclass: ai.Schema.string(),
-                },
+                  upperclass: ai.Schema.string()
+                }
               }),
               quarterEnds: ai.Schema.array({ items: ai.Schema.string() }),
               noSchool: ai.Schema.array({ items: ai.Schema.string() }),
               earlyDismissals: ai.Schema.array({ items: ai.Schema.string() }),
-              studentDays: ai.Schema.integer(),
+              studentDays: ai.Schema.integer()
             },
-            optionalProperties: ['studentDays'],
+            optionalProperties: ['studentDays']
           }),
-          temperature: 0,
-        },
+          temperature: 0
+        }
       }
     );
     const text = await runWithRetry(async () => {
@@ -69,9 +69,9 @@ export const parseCalendarPdf = async (
           type: 'inlineData',
           inlineData: {
             data: uint8ToBase64(new Uint8Array(buffer)),
-            mimeType: 'application/pdf',
-          },
-        },
+            mimeType: 'application/pdf'
+          }
+        }
       ]);
       return result.response.text();
     }, signal);

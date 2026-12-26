@@ -5,7 +5,7 @@ import {
   GradeYear,
   isSpecialPeriod,
   PlannedCourse,
-  Quarter,
+  Quarter
 } from '../types';
 import {
   buildPlannedCourse,
@@ -20,7 +20,7 @@ import {
   parseQuarterSegments,
   pickPrimaryTag,
   snapStartPeriod,
-  splitPlannedCourse,
+  splitPlannedCourse
 } from '../utils/planUtils';
 import { get, ref, set } from 'firebase/database';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -39,7 +39,7 @@ export type PlanSyncStatus =
 const EMPTY_PLAN: FourYearPlan = {
   updatedAt: '',
   notes: '',
-  items: [],
+  items: []
 };
 
 const readLocalPlan = (key: string): FourYearPlan => {
@@ -51,7 +51,7 @@ const readLocalPlan = (key: string): FourYearPlan => {
     return {
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
       notes: typeof parsed.notes === 'string' ? parsed.notes : '',
-      items: Array.isArray(parsed.items) ? parsed.items : [],
+      items: Array.isArray(parsed.items) ? parsed.items : []
     };
   } catch {
     return EMPTY_PLAN;
@@ -108,7 +108,7 @@ export const useFourYearPlan = (uid?: string | null) => {
             updatedAt:
               typeof remote.updatedAt === 'string' ? remote.updatedAt : '',
             notes: typeof remote.notes === 'string' ? remote.notes : '',
-            items: Array.isArray(remote.items) ? remote.items : [],
+            items: Array.isArray(remote.items) ? remote.items : []
           };
           // Prefer whichever snapshot is newer if both exist
           if (
@@ -171,7 +171,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       setPlan((prev) => {
         const next: FourYearPlan = {
           ...updater(prev),
-          updatedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
         };
         writeLocalPlan(storageKey, next);
 
@@ -233,14 +233,14 @@ export const useFourYearPlan = (uid?: string | null) => {
             startQuarter: 1,
             spanQuarters: 2,
             startPeriod: sem1Start,
-            spanPeriods: sem1Periods,
+            spanPeriods: sem1Periods
           });
           const ok2 = !hasSlotConflict(plan.items, {
             grade,
             startQuarter: 3,
             spanQuarters: 2,
             startPeriod: sem2Start,
-            spanPeriods: sem2Periods,
+            spanPeriods: sem2Periods
           });
           if (ok1 && ok2) {
             pair = { p1: sem1Start, p2: sem2Start };
@@ -254,7 +254,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         if (!slot1) {
           return {
             ok: false,
-            reason: `No open slot for ${course.coursename} in Grade ${grade}.`,
+            reason: `No open slot for ${course.coursename} in Grade ${grade}.`
           };
         }
 
@@ -271,7 +271,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           spanPeriods: sem1Periods,
           format: sem1IsSkinny ? 'Skinny' : 'Block',
           length: '1st Semester',
-          primaryTag: pickPrimaryTag(course.tags),
+          primaryTag: pickPrimaryTag(course.tags)
         };
 
         const tempItems = [...plan.items, firstPart];
@@ -281,7 +281,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         if (!slot2) {
           return {
             ok: false,
-            reason: `No open Block slot for 2nd semester of ${course.coursename} in Grade ${grade}.`,
+            reason: `No open Block slot for 2nd semester of ${course.coursename} in Grade ${grade}.`
           };
         }
 
@@ -298,12 +298,12 @@ export const useFourYearPlan = (uid?: string | null) => {
           spanPeriods: sem2Periods,
           format: sem1IsSkinny ? 'Block' : 'Skinny',
           length: '2nd Semester',
-          primaryTag: pickPrimaryTag(course.tags),
+          primaryTag: pickPrimaryTag(course.tags)
         };
 
         commitPlan((prev) => ({
           ...prev,
-          items: [...prev.items, firstPart, secondPart],
+          items: [...prev.items, firstPart, secondPart]
         }));
         return { ok: true };
       }
@@ -320,7 +320,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       if (segments && !preferredSlot) {
         const candidatePeriods = [
           ...specialPeriods,
-          ...getValidStartPeriods(spanPeriods),
+          ...getValidStartPeriods(spanPeriods)
         ];
         const totalSegQuarters = segments.reduce(
           (sum, s) => sum + s.spanQuarters,
@@ -336,7 +336,7 @@ export const useFourYearPlan = (uid?: string | null) => {
                 startQuarter: seg.startQuarter,
                 spanQuarters: seg.spanQuarters,
                 startPeriod: p,
-                spanPeriods: pSpan,
+                spanPeriods: pSpan
               })
           );
         });
@@ -344,7 +344,7 @@ export const useFourYearPlan = (uid?: string | null) => {
         if (chosenPeriod === undefined) {
           return {
             ok: false,
-            reason: `No open slot for ${course.coursename} in Grade ${grade}.`,
+            reason: `No open slot for ${course.coursename} in Grade ${grade}.`
           };
         }
 
@@ -374,13 +374,13 @@ export const useFourYearPlan = (uid?: string | null) => {
             spanPeriods: pSpan,
             format: course.format,
             length: course.length,
-            primaryTag: pickPrimaryTag(course.tags),
+            primaryTag: pickPrimaryTag(course.tags)
           };
         });
 
         commitPlan((prev) => ({
           ...prev,
-          items: [...prev.items, ...newParts],
+          items: [...prev.items, ...newParts]
         }));
         return { ok: true };
       }
@@ -396,12 +396,12 @@ export const useFourYearPlan = (uid?: string | null) => {
           startQuarter: slot.startQuarter,
           spanQuarters,
           startPeriod: slot.startPeriod,
-          spanPeriods: effectiveSpanForSlot,
+          spanPeriods: effectiveSpanForSlot
         })
       ) {
         return {
           ok: false,
-          reason: 'That time slot overlaps another course.',
+          reason: 'That time slot overlaps another course.'
         };
       }
 
@@ -428,7 +428,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       if (!slot) {
         return {
           ok: false,
-          reason: `No open ${spanPeriods}-period × ${spanQuarters}-quarter slot left in Grade ${grade}.`,
+          reason: `No open ${spanPeriods}-period × ${spanQuarters}-quarter slot left in Grade ${grade}.`
         };
       }
 
@@ -441,7 +441,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       );
       commitPlan((prev) => ({
         ...prev,
-        items: [...prev.items, item],
+        items: [...prev.items, item]
       }));
       return { ok: true };
     },
@@ -470,19 +470,19 @@ export const useFourYearPlan = (uid?: string | null) => {
         startQuarter: next.startQuarter,
         startPeriod: snappedPeriod,
         spanQuarters: next.spanQuarters ?? existing.spanQuarters,
-        spanPeriods: nextSpanPeriods,
+        spanPeriods: nextSpanPeriods
       };
 
       if (hasSlotConflict(plan.items, candidate, itemId)) {
         return {
           ok: false,
-          reason: 'That slot overlaps another course or goes out of bounds.',
+          reason: 'That slot overlaps another course or goes out of bounds.'
         };
       }
 
       commitPlan((prev) => ({
         ...prev,
-        items: prev.items.map((i) => (i.id === itemId ? candidate : i)),
+        items: prev.items.map((i) => (i.id === itemId ? candidate : i))
       }));
       return { ok: true };
     },
@@ -493,7 +493,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     (itemId: string) => {
       commitPlan((prev) => ({
         ...prev,
-        items: prev.items.filter((i) => i.id !== itemId),
+        items: prev.items.filter((i) => i.id !== itemId)
       }));
     },
     [commitPlan]
@@ -503,7 +503,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     (grade: GradeYear) => {
       commitPlan((prev) => ({
         ...prev,
-        items: prev.items.filter((i) => i.grade !== grade),
+        items: prev.items.filter((i) => i.grade !== grade)
       }));
     },
     [commitPlan]
@@ -524,12 +524,12 @@ export const useFourYearPlan = (uid?: string | null) => {
       if (!split) {
         return {
           ok: false,
-          reason: 'Only courses spanning 2+ quarters can be split.',
+          reason: 'Only courses spanning 2+ quarters can be split.'
         };
       }
       commitPlan((prev) => ({
         ...prev,
-        items: prev.items.flatMap((i) => (i.id === itemId ? split : [i])),
+        items: prev.items.flatMap((i) => (i.id === itemId ? split : [i]))
       }));
       return { ok: true };
     },
@@ -544,6 +544,6 @@ export const useFourYearPlan = (uid?: string | null) => {
     splitCourseInPlan,
     removeCourseFromPlan,
     clearGrade,
-    setNotes,
+    setNotes
   };
 };

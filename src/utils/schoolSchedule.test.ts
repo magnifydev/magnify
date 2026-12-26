@@ -2,7 +2,7 @@ import { calendar2026, calendar2027 } from '../fixtures/schoolCalendars';
 import {
   findCalendarProblems,
   getSchoolDays,
-  normalizeSchoolCalendar,
+  normalizeSchoolCalendar
 } from './schoolSchedule';
 
 describe('school calendars', () => {
@@ -23,11 +23,11 @@ describe('school calendars', () => {
     const { earlyDismissals, ...rest } = calendar2027;
     const stored = {
       ...rest,
-      quarterEnds: Object.fromEntries(rest.quarterEnds.entries()),
+      quarterEnds: Object.fromEntries(rest.quarterEnds.entries())
     };
     expect(normalizeSchoolCalendar(stored)).toEqual({
       ...calendar2027,
-      earlyDismissals: [],
+      earlyDismissals: []
     });
     expect(earlyDismissals).toHaveLength(6);
   });
@@ -35,7 +35,7 @@ describe('school calendars', () => {
   it('drops weekends, repeats and bad types from parsed days off', () => {
     const parsed = normalizeSchoolCalendar({
       ...calendar2027,
-      noSchool: ['2027-12-25', '2027-12-24', '2027-12-24', null, 7],
+      noSchool: ['2027-12-25', '2027-12-24', '2027-12-24', null, 7]
     });
     expect(parsed.noSchool).toEqual(['2027-12-24']);
   });
@@ -46,14 +46,14 @@ describe('school calendars', () => {
     [
       'quarters out of order',
       {
-        quarterEnds: ['2028-01-07', '2027-10-21', '2028-03-23', '2028-05-25'],
-      },
+        quarterEnds: ['2028-01-07', '2027-10-21', '2028-03-23', '2028-05-25']
+      }
     ],
     ['a quarter ending on a day off', { noSchool: ['2027-10-21'] }],
     ['a day off outside the year', { noSchool: ['2028-06-19'] }],
     ['an early dismissal on a weekend', { earlyDismissals: ['2027-10-23'] }],
     ['the wrong school year', { schoolYear: '2026-2027' }],
-    ['an unreadable school year', { schoolYear: '2027' }],
+    ['an unreadable school year', { schoolYear: '2027' }]
   ])('rejects %s', (_label, change) => {
     const calendar = normalizeSchoolCalendar({ ...calendar2027, ...change });
     expect(findCalendarProblems(calendar)).not.toEqual([]);

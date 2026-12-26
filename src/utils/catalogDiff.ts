@@ -51,7 +51,7 @@ const TAG_ALIASES: Readonly<Record<string, string>> = {
   pltw: 'PLTW',
   'project lead the way': 'PLTW',
   kcc: 'Kirkwood',
-  kirkwood: 'Kirkwood',
+  kirkwood: 'Kirkwood'
 };
 
 const COMPARABLE_FIELDS: ReadonlyArray<keyof CourseType> = [
@@ -69,7 +69,7 @@ const COMPARABLE_FIELDS: ReadonlyArray<keyof CourseType> = [
   'considerations',
   'courses',
   'description',
-  'tags',
+  'tags'
 ];
 
 export interface FieldDiff {
@@ -185,7 +185,7 @@ export const normalizeParsedCourse = (
     credits,
     length,
     gradelevels,
-    description,
+    description
   };
 
   const optionalStringFields: ReadonlyArray<keyof CourseType> = [
@@ -196,7 +196,7 @@ export const normalizeParsedCourse = (
     'subsequent',
     'fees',
     'considerations',
-    'courses',
+    'courses'
   ];
 
   for (const field of optionalStringFields) {
@@ -273,7 +273,7 @@ export const computeWordDiff = (
   if (a.length * b.length > 120_000) {
     return [
       { type: 'removed', value: before },
-      { type: 'added', value: after },
+      { type: 'added', value: after }
     ];
   }
 
@@ -415,7 +415,7 @@ export const buildCatalogDiff = (
         before: prevCourse,
         after: parsedCourse,
         fieldDiffs,
-        isFormattingOnly,
+        isFormattingOnly
       });
     } else if (matchedKey !== parsedKey) {
       // Only the DB slug changed (e.g. old URL-encoded key): treat as minor.
@@ -426,7 +426,7 @@ export const buildCatalogDiff = (
         before: prevCourse,
         after: parsedCourse,
         fieldDiffs: [],
-        isFormattingOnly: true,
+        isFormattingOnly: true
       });
     } else {
       unchangedCount += 1;
@@ -457,7 +457,7 @@ export const buildCatalogDiff = (
     substantiveChangedCount,
     minorChangedCount,
     removed,
-    unchangedCount,
+    unchangedCount
   };
 };
 

@@ -11,7 +11,7 @@ export {
   isEmptyFieldValue,
   normalizeCourseIdForMatch,
   normalizeQuery,
-  scrollToCourseHash,
+  scrollToCourseHash
 } from './courseUtils';
 export type { IndexedCourse } from './courseUtils';
 export { buildSearchDocument, scoreCourseSearch } from './searchCourses';

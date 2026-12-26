@@ -7,7 +7,7 @@ export type {
   PlannedCourse,
   PlannerRowDef,
   PlannerRowKind,
-  Quarter,
+  Quarter
 } from './planType';
 export {
   getRowIndex,
@@ -21,5 +21,5 @@ export {
   PERIOD_FLEX_PM,
   BELL_SCHEDULE_YEAR,
   PLANNER_ROWS,
-  QUARTERS,
+  QUARTERS
 } from './planType';

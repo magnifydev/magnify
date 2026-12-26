@@ -6,7 +6,7 @@ import {
   distributeIntoColumns,
   extractCourseIds,
   getColumnCountForWidth,
-  normalizeQuery,
+  normalizeQuery
 } from './courseUtils';
 
 const courseData = localCourseData as CourseDataType;
@@ -15,7 +15,7 @@ describe('courseUtils', () => {
   test('extractCourseIds returns unique course IDs', () => {
     expect(extractCourseIds('SCI511 & SCI512 & SCI511')).toEqual([
       'SCI511',
-      'SCI512',
+      'SCI512'
     ]);
     expect(extractCourseIds('no ids here')).toEqual([]);
     expect(extractCourseIds(undefined)).toEqual([]);

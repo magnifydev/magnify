@@ -1,6 +1,6 @@
 import {
   mergeParsedCourse,
-  splitSectionsIntoChunks,
+  splitSectionsIntoChunks
 } from '../services/pdfParser';
 import { CourseDataType } from '../types';
 import {
@@ -9,7 +9,7 @@ import {
   computeWordDiff,
   normalizeParsedCourse,
   normalizeTags,
-  toFirebaseCourseKey,
+  toFirebaseCourseKey
 } from './catalogDiff';
 
 describe('catalogDiff', () => {
@@ -36,13 +36,13 @@ describe('catalogDiff', () => {
         'FCS',
         'TAG',
         'Science',
-        'Bogus',
+        'Bogus'
       ])
     ).toEqual([
       'Advanced Placement',
       'Family Consumer Sciences',
       'Science',
-      'Talented and Gifted',
+      'Talented and Gifted'
     ]);
   });
 
@@ -58,7 +58,7 @@ describe('catalogDiff', () => {
       prerequisites: 'None',
       fees: '',
       description: '  Learn   biology. ',
-      tags: ['Science', 'ap'],
+      tags: ['Science', 'ap']
     });
     expect(result).not.toBeNull();
     expect(result?.key).toBe('intro-to-biology');
@@ -77,7 +77,7 @@ describe('catalogDiff', () => {
         length: '2 Quarters',
         gradelevels: '9-12',
         description: 'Old bio description',
-        tags: ['Science'],
+        tags: ['Science']
       },
       'old-class': {
         coursename: 'Old Class',
@@ -85,7 +85,7 @@ describe('catalogDiff', () => {
         credits: '5',
         length: '1 Quarter',
         gradelevels: '10-12',
-        description: 'Retiring',
+        description: 'Retiring'
       },
       accounting: {
         coursename: 'Accounting',
@@ -94,8 +94,8 @@ describe('catalogDiff', () => {
         length: '1 Quarter',
         gradelevels: '10-12',
         description: 'Same',
-        tags: ['Business'],
-      },
+        tags: ['Business']
+      }
     };
 
     const parsed: CourseDataType = {
@@ -106,7 +106,7 @@ describe('catalogDiff', () => {
         length: '2 Quarters',
         gradelevels: '9-12',
         description: 'New bio description',
-        tags: ['Science'],
+        tags: ['Science']
       },
       accounting: {
         coursename: 'Accounting',
@@ -115,7 +115,7 @@ describe('catalogDiff', () => {
         length: '1 Quarter',
         gradelevels: '10-12',
         description: 'Same',
-        tags: ['Business'],
+        tags: ['Business']
       },
       'cybersecurity-ii': {
         coursename: 'Cybersecurity II',
@@ -124,8 +124,8 @@ describe('catalogDiff', () => {
         length: '1 Quarter',
         gradelevels: '10-12',
         description: 'New course',
-        tags: ['Computer Science'],
-      },
+        tags: ['Computer Science']
+      }
     };
 
     const diff = buildCatalogDiff(current, parsed);
@@ -138,8 +138,8 @@ describe('catalogDiff', () => {
         field: 'description',
         before: 'Old bio description',
         after: 'New bio description',
-        isMinor: false,
-      },
+        isMinor: false
+      }
     ]);
 
     const applied = applyCatalogDiff(
@@ -163,8 +163,8 @@ describe('catalogDiff', () => {
         length: '1 Quarter',
         gradelevels: '10-12',
         description: 'Sculpture',
-        tags: ['Art'],
-      },
+        tags: ['Art']
+      }
     };
     const parsed: CourseDataType = {
       '3-d-art': {
@@ -174,8 +174,8 @@ describe('catalogDiff', () => {
         length: '1 Quarter',
         gradelevels: '10-12',
         description: 'Sculpture',
-        tags: ['Art'],
-      },
+        tags: ['Art']
+      }
     };
 
     const diff = buildCatalogDiff(current, parsed);
@@ -197,7 +197,7 @@ describe('catalogDiff', () => {
         prerequisites: 'None',
         considerations: 'None',
         description: 'Debits and credits.',
-        tags: ['Business'],
+        tags: ['Business']
       },
       'academic-literacy-i': {
         coursename: 'Academic Literacy I',
@@ -207,7 +207,7 @@ describe('catalogDiff', () => {
         gradelevels: '9-12',
         prerequisites: 'approval',
         description: 'Reading skills.',
-        tags: ['English'],
+        tags: ['English']
       },
       'advanced-algebra-1': {
         coursename: 'Advanced Algebra 1',
@@ -216,8 +216,8 @@ describe('catalogDiff', () => {
         length: '2 Quarters',
         gradelevels: '9-12',
         description: 'Algebra.',
-        tags: ['Math'],
-      },
+        tags: ['Math']
+      }
     };
 
     const parsed: CourseDataType = {
@@ -230,7 +230,7 @@ describe('catalogDiff', () => {
         prerequisites: 'None',
         considerations: 'None',
         description: 'Debits and credits.',
-        tags: ['Business'],
+        tags: ['Business']
       },
       'academic-literacy-i': {
         coursename: 'Academic Literacy I',
@@ -240,7 +240,7 @@ describe('catalogDiff', () => {
         gradelevels: '9-12',
         prerequisites: 'Approval',
         description: 'Reading skills.',
-        tags: ['English'],
+        tags: ['English']
       },
       'advanced-algebra-1': {
         coursename: 'Advanced Algebra 1',
@@ -249,8 +249,8 @@ describe('catalogDiff', () => {
         length: '2 Quarters',
         gradelevels: '8-12',
         description: 'Algebra.',
-        tags: ['Math'],
-      },
+        tags: ['Math']
+      }
     };
 
     const diff = buildCatalogDiff(current, parsed);
@@ -273,8 +273,8 @@ describe('catalogDiff', () => {
         gradelevels: '10-12',
         prerequisites: 'None',
         description: 'Debits and credits.',
-        tags: ['Business'],
-      },
+        tags: ['Business']
+      }
     };
     const parsed: CourseDataType = {
       accounting: {
@@ -284,8 +284,8 @@ describe('catalogDiff', () => {
         length: '1 Quarter',
         gradelevels: '10-12',
         description: 'Debits and credits.',
-        tags: ['Business'],
-      },
+        tags: ['Business']
+      }
     };
     const diff = buildCatalogDiff(current, parsed);
     expect(diff.substantiveChangedCount).toBe(0);
@@ -313,8 +313,8 @@ describe('catalogDiff', () => {
           name: 'English',
           startPage: 14,
           endPage: 24,
-          defaultTags: ['English'],
-        },
+          defaultTags: ['English']
+        }
       ],
       135,
       4
@@ -323,13 +323,13 @@ describe('catalogDiff', () => {
       [14, 17],
       [17, 20],
       [20, 23],
-      [23, 24],
+      [23, 24]
     ]);
     expect(chunks.map((c) => c.name)).toEqual([
       'English (1/4)',
       'English (2/4)',
       'English (3/4)',
-      'English (4/4)',
+      'English (4/4)'
     ]);
   });
 
@@ -343,7 +343,7 @@ describe('catalogDiff', () => {
         length: '2 Quarters',
         gradelevels: '9-12',
         description: '3D CAD',
-        tags: ['Engineering'],
+        tags: ['Engineering']
       })
     ).toBe('added');
     expect(
@@ -354,13 +354,13 @@ describe('catalogDiff', () => {
         length: '2 Quarters',
         gradelevels: '9-12',
         description: '3D CAD and modeling',
-        tags: ['PLTW', 'Kirkwood'],
+        tags: ['PLTW', 'Kirkwood']
       })
     ).toBe('merged');
     expect(catalog['intro-to-engineering-design'].tags).toEqual([
       'Engineering',
       'Kirkwood',
-      'PLTW',
+      'PLTW'
     ]);
     expect(catalog['intro-to-engineering-design'].description).toBe(
       '3D CAD and modeling'
@@ -378,7 +378,7 @@ describe('catalogDiff', () => {
       gradelevels: '',
       prerequisites: 'Algebra & Chemistry',
       description: 'College level chemistry.',
-      tags: ['Science'],
+      tags: ['Science']
     });
     // Real page 46 entry comes second
     expect(
@@ -393,12 +393,12 @@ describe('catalogDiff', () => {
         considerations: 'Students MUST sign up for both sections listed above.',
         description:
           'This course is designed to cover the basics of chemistry at the college level. Areas of emphasis include atomic structure, molecular bonding, thermochemistry, kinetics, and chemical equilibria.',
-        tags: ['Science', 'Advanced Placement'],
+        tags: ['Science', 'Advanced Placement']
       })
     ).toBe('merged');
 
     expect(Object.keys(catalog)).toEqual([
-      'advanced-placement-ap-chemistry-1-and-2',
+      'advanced-placement-ap-chemistry-1-and-2'
     ]);
     const saved = catalog['advanced-placement-ap-chemistry-1-and-2'];
     expect(saved.credits).toBe('15');
@@ -416,7 +416,7 @@ describe('catalogDiff', () => {
         courseid: 'SCI521 & SCI522',
         credits: '',
         length: '',
-        description: 'PR: Algebra & Chemistry',
+        description: 'PR: Algebra & Chemistry'
       })
     ).toBeNull();
   });
@@ -430,7 +430,7 @@ describe('catalogDiff', () => {
         credits: '10',
         length: '2 Quarters',
         gradelevels: '10-12',
-        description: `${coursename} full course description.`,
+        description: `${coursename} full course description.`
       });
 
     expect(add('chemistry', 'Chemistry', 'SCI320')).toBe('added');
@@ -469,7 +469,7 @@ describe('catalogDiff', () => {
       length: '3 Quarters',
       gradelevels: '10-12',
       description: 'College level biology.',
-      tags: ['Science'],
+      tags: ['Science']
     });
     expect(
       mergeParsedCourse(catalog, 'advanced-placement-biology', {
@@ -479,7 +479,7 @@ describe('catalogDiff', () => {
         length: '3 Quarters',
         gradelevels: '10-12',
         description: 'College level biology with lab.',
-        tags: ['Advanced Placement'],
+        tags: ['Advanced Placement']
       })
     ).toBe('merged');
     expect(Object.keys(catalog)).toHaveLength(1);
@@ -492,7 +492,7 @@ describe('catalogDiff', () => {
         credits: '5',
         length: '1 Quarter',
         gradelevels: '9-12',
-        description: 'First brand new course.',
+        description: 'First brand new course.'
       })
     ).toBe('added');
     expect(
@@ -502,7 +502,7 @@ describe('catalogDiff', () => {
         credits: '5',
         length: '1 Quarter',
         gradelevels: '9-12',
-        description: 'Second brand new course.',
+        description: 'Second brand new course.'
       })
     ).toBe('added');
     expect(Object.keys(catalog)).toHaveLength(3);
@@ -519,7 +519,7 @@ describe('catalogDiff', () => {
         gradelevels: '12',
         description:
           'Work-Based Internship will provide substantial, meaningful career-related work experience.',
-        tags: ['Business'],
+        tags: ['Business']
       })
     ).toBe('added');
 
@@ -532,13 +532,13 @@ describe('catalogDiff', () => {
         gradelevels: '10-12',
         description:
           'Should be taken between ProStart One and ProStart Two. Must be taken if interested in Kirkwood Community College credit. Students must have a minimum of 400 hours of paid work experience.',
-        tags: ['Family Consumer Sciences', 'Kirkwood'],
+        tags: ['Family Consumer Sciences', 'Kirkwood']
       })
     ).toBe('added');
 
     expect(Object.keys(catalog)).toEqual([
       'work-based-internship-career-immersion',
-      'prostart-internship',
+      'prostart-internship'
     ]);
   });
 });

@@ -10,7 +10,7 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useState
 } from 'react';
 
 interface CourseEditorDrawerProps {
@@ -57,7 +57,7 @@ const toDraft = (course: CourseType): CourseDraft => ({
   considerations: course.considerations ?? '',
   courses: course.courses ?? '',
   description: course.description ?? '',
-  tags: course.tags ? [...course.tags].sort() : [],
+  tags: course.tags ? [...course.tags].sort() : []
 });
 
 const isDraftEqual = (a: CourseDraft, b: CourseDraft): boolean => {
@@ -81,7 +81,7 @@ const EMPTY_COURSE: CourseType = {
   credits: '',
   length: '',
   gradelevels: '',
-  description: '',
+  description: ''
 };
 
 const CourseEditorDrawerComponent: FC<CourseEditorDrawerProps> = ({
@@ -92,7 +92,7 @@ const CourseEditorDrawerComponent: FC<CourseEditorDrawerProps> = ({
   onSave,
   onCreate,
   onDelete,
-  onNotify,
+  onNotify
 }) => {
   const isOpen = Boolean(entry || isCreating);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -232,7 +232,7 @@ const CourseEditorDrawerComponent: FC<CourseEditorDrawerProps> = ({
         considerations: draft.considerations,
         courses: draft.courses,
         description: draft.description,
-        tags: draft.tags,
+        tags: draft.tags
       };
       if (isCreating && onCreate) {
         await onCreate(nextCourse);

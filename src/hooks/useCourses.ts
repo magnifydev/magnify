@@ -18,7 +18,7 @@ const OPTIONAL_FIELDS: ReadonlyArray<keyof CourseType> = [
   'considerations',
   'grading',
   'courses',
-  'format',
+  'format'
 ];
 
 export interface CatalogBackupMeta {
@@ -125,7 +125,7 @@ export const useCourses = () => {
         prev
           ? {
               ...prev,
-              [courseKey]: nextCourse,
+              [courseKey]: nextCourse
             }
           : prev
       );
@@ -141,7 +141,7 @@ export const useCourses = () => {
         credits: newCourse.credits.trim(),
         length: newCourse.length.trim(),
         gradelevels: newCourse.gradelevels.trim(),
-        description: newCourse.description.trim(),
+        description: newCourse.description.trim()
       };
       for (const field of OPTIONAL_FIELDS) {
         const val = newCourse[field];
@@ -191,7 +191,7 @@ export const useCourses = () => {
         courseCount: Object.keys(coursesSnapshot).length,
         createdBy,
         label: label || `Catalog snapshot (${schoolYear})`,
-        courses: coursesSnapshot,
+        courses: coursesSnapshot
       };
       const pushedRef = await push(ref(db, 'backups'), record);
 
@@ -256,7 +256,7 @@ export const useCourses = () => {
   const listBackups = useCallback(async (): Promise<CatalogBackupMeta[]> => {
     const [snapshot, activeSnap] = await Promise.all([
       get(ref(db, 'backups')),
-      get(ref(db, 'config/activeBackupId')).catch(() => null),
+      get(ref(db, 'config/activeBackupId')).catch(() => null)
     ]);
     if (!snapshot.exists()) return [];
     const activeBackupId = activeSnap?.exists()
@@ -271,7 +271,7 @@ export const useCourses = () => {
         courseCount: rec.courseCount ?? Object.keys(rec.courses ?? {}).length,
         createdBy: rec.createdBy || 'Admin',
         label: rec.label,
-        isCurrent: id === activeBackupId,
+        isCurrent: id === activeBackupId
       }))
       .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
   }, []);
@@ -304,6 +304,6 @@ export const useCourses = () => {
     deleteCourse,
     publishCatalog,
     listBackups,
-    restoreBackup,
+    restoreBackup
   };
 };

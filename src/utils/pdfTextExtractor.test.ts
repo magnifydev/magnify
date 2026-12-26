@@ -6,7 +6,7 @@ import {
   formatPageRanges,
   inferTagsFromCourseId,
   isCourseDescriptionPage,
-  orderPageItems,
+  orderPageItems
 } from './pdfTextExtractor';
 
 describe('pdfTextExtractor', () => {
@@ -26,7 +26,7 @@ describe('pdfTextExtractor', () => {
       { str: 'Credits: 10', x: 320, y: 668, width: 60, height: 10 },
       { str: 'Length: 2 Quarters', x: 320, y: 652, width: 90, height: 10 },
       { str: 'Format: Block', x: 320, y: 636, width: 70, height: 10 },
-      { str: 'Course Description:', x: 320, y: 620, width: 100, height: 10 },
+      { str: 'Course Description:', x: 320, y: 620, width: 100, height: 10 }
     ];
 
     const ordered = orderPageItems(items, pageWidth);
@@ -45,7 +45,7 @@ describe('pdfTextExtractor', () => {
       '46',
       'Course#: SCI521',
       '________________________________________',
-      'Credits: 15',
+      'Credits: 15'
     ].join('\n');
 
     expect(cleanPageText(raw)).toBe('Course #: SCI521\nCredits: 15');
@@ -56,7 +56,7 @@ describe('pdfTextExtractor', () => {
       'Science',
       'Graduation Requirements',
       'AP Chemistry 1&2 SCI521 & SCI522 PR: Algebra & Chemistry',
-      'Anatomy & Physiology SCI410 PR: Biology',
+      'Anatomy & Physiology SCI410 PR: Biology'
     ].join('\n');
 
     const realPage = [
@@ -65,7 +65,7 @@ describe('pdfTextExtractor', () => {
       'Grade Level: 10-12',
       'Credits: 10',
       'Length: 2 Quarters',
-      'Course Description: Students will learn double-entry accounting.',
+      'Course Description: Students will learn double-entry accounting.'
     ].join('\n');
 
     const noHashPage = [
@@ -74,7 +74,7 @@ describe('pdfTextExtractor', () => {
       'Grade Level: 12',
       'Credits: 10',
       'Length: 2 Semesters',
-      'Course Description: Career exploration and workplace skills.',
+      'Course Description: Career exploration and workplace skills.'
     ].join('\n');
 
     const noColonArtPage = [
@@ -84,7 +84,7 @@ describe('pdfTextExtractor', () => {
       'Credits: 5',
       'Length 1 Quarter',
       'Format Block',
-      'Course Description: Express creativity using Adobe Illustrator.',
+      'Course Description: Express creativity using Adobe Illustrator.'
     ].join('\n');
 
     expect(isCourseDescriptionPage(flowchart)).toBe(false);
@@ -105,7 +105,7 @@ describe('pdfTextExtractor', () => {
       'Course #: SCI511 & SCI512',
       'Work-Based Learning',
       'Course: BUS450',
-      'This course recommends prior completion of ENG120.',
+      'This course recommends prior completion of ENG120.'
     ].join('\n');
 
     expect(extractDeclaredCourseIds(sample)).toEqual([
@@ -114,7 +114,7 @@ describe('pdfTextExtractor', () => {
       'MUS230-2',
       'SCI511',
       'SCI512',
-      'BUS450',
+      'BUS450'
     ]);
   });
 
@@ -130,8 +130,8 @@ describe('pdfTextExtractor', () => {
       detectSchoolYearFromText([
         {
           pageNumber: 1,
-          text: 'Linn-Mar High School Program of Studies 2027-2028',
-        },
+          text: 'Linn-Mar High School Program of Studies 2027-2028'
+        }
       ])
     ).toBe('2027-2028');
   });
@@ -139,7 +139,7 @@ describe('pdfTextExtractor', () => {
   test('batchCoursePages creates overlapping text batches', () => {
     const pages = [1, 2, 3, 4, 5].map((n) => ({
       pageNumber: n,
-      text: `Page ${n} `.repeat(20),
+      text: `Page ${n} `.repeat(20)
     }));
     const batches = batchCoursePages(pages, 380, 1);
     expect(batches.length).toBeGreaterThan(1);

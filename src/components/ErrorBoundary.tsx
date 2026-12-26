@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<
   public static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error?.message || undefined,
+      errorMessage: error?.message || undefined
     };
   }
 

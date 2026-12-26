@@ -2,7 +2,7 @@ import {
   CalendarIcon,
   ChevronDownIcon,
   DownloadIcon,
-  PrinterIcon,
+  PrinterIcon
 } from './Icons';
 import {
   FC,
@@ -11,7 +11,7 @@ import {
   memo,
   useEffect,
   useRef,
-  useState,
+  useState
 } from 'react';
 
 interface ExportMenuProps {
@@ -23,7 +23,7 @@ interface ExportMenuProps {
 const ExportMenuComponent: FC<ExportMenuProps> = ({
   onExportXlsx,
   onExportCalendar,
-  onPrint,
+  onPrint
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -34,9 +34,9 @@ const ExportMenuComponent: FC<ExportMenuProps> = ({
     {
       label: 'Calendar (.ics)',
       Icon: CalendarIcon,
-      onSelect: onExportCalendar,
+      onSelect: onExportCalendar
     },
-    { label: 'Print / PDF', Icon: PrinterIcon, onSelect: onPrint },
+    { label: 'Print / PDF', Icon: PrinterIcon, onSelect: onPrint }
   ];
 
   const getItems = () =>
@@ -68,7 +68,7 @@ const ExportMenuComponent: FC<ExportMenuProps> = ({
       ArrowDown: (current + 1) % items.length,
       ArrowUp: (current - 1 + items.length) % items.length,
       Home: 0,
-      End: items.length - 1,
+      End: items.length - 1
     };
     if (e.key === 'Escape') {
       e.preventDefault();

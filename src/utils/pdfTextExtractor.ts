@@ -165,7 +165,7 @@ export const orderPageItems = (
   const sections = [
     groupItemsIntoLines(topHeaders),
     groupItemsIntoLines(leftCol),
-    groupItemsIntoLines(rightCol),
+    groupItemsIntoLines(rightCol)
   ].filter((lines) => lines.length > 0);
 
   return sections.map((lines) => lines.join('\n')).join('\n\n');
@@ -289,7 +289,7 @@ export const batchCoursePages = (
       startPage,
       endPage,
       pages: slice,
-      text,
+      text
     });
 
     if (endIdx >= pages.length) break;

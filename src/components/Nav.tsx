@@ -6,7 +6,7 @@ import {
   InfoIcon,
   LayoutGridIcon,
   MailIcon,
-  SlidersIcon,
+  SlidersIcon
 } from './Icons';
 import {
   FC,
@@ -15,7 +15,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
+  useState
 } from 'react';
 
 export type ActiveView = 'courses' | 'planner' | 'pdf' | 'manage' | 'info';
@@ -36,7 +36,7 @@ const NavComponent: FC<NavProps> = ({
   activeView,
   authLevel,
   onSelectView,
-  onOpenContact,
+  onOpenContact
 }) => {
   const coursesRef = useRef<HTMLButtonElement>(null);
   const plannerRef = useRef<HTMLButtonElement>(null);
@@ -112,7 +112,7 @@ const NavComponent: FC<NavProps> = ({
           aria-hidden="true"
           style={{
             height: `${indicator.height}px`,
-            transform: `translateY(${indicator.top}px)`,
+            transform: `translateY(${indicator.top}px)`
           }}
         />
 

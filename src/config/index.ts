@@ -5,6 +5,6 @@ export {
   DEFAULT_GEMINI_MODEL,
   firebaseConfig,
   getAiModelName,
-  provider,
+  provider
 } from './firebase';
 export { formSubmit } from './formSubmit';

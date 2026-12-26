@@ -111,7 +111,7 @@ export const buildCourseIndex = (
       searchDoc: buildSearchDocument(key, course),
       searchText,
       tagSet: new Set(tags),
-      estimatedHeight: estimateCourseHeight(course),
+      estimatedHeight: estimateCourseHeight(course)
     });
   }
 
@@ -182,7 +182,7 @@ export const scrollToCourseHash = (
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({
     top: targetY,
-    behavior: prefersReduced ? 'auto' : behavior,
+    behavior: prefersReduced ? 'auto' : behavior
   });
   return true;
 };

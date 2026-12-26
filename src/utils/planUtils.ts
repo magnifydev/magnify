@@ -9,7 +9,7 @@ import {
   PERIOD_FLEX_AM,
   PERIOD_FLEX_PM,
   PlannedCourse,
-  Quarter,
+  Quarter
 } from '../types';
 
 export interface DeptPalette {
@@ -21,7 +21,7 @@ export interface DeptPalette {
 const DEFAULT_PALETTE: DeptPalette = {
   bg: '#f5f5f5',
   border: '#d6d6d6',
-  ink: '#252525',
+  ink: '#252525'
 };
 
 /**
@@ -43,13 +43,13 @@ export const DEPT_PALETTES: Readonly<Record<string, DeptPalette>> = {
   'Family Consumer Sciences': {
     bg: '#fff3f0',
     border: '#e5aca0',
-    ink: '#63261b',
+    ink: '#63261b'
   },
   'Talented and Gifted': { bg: '#f6f1fe', border: '#bea8e6', ink: '#3d2469' },
   Venture: { bg: '#fee8e8', border: '#d98a93', ink: '#7a1220' },
   'Advanced Placement': { bg: '#fdf0f1', border: '#d89aa1', ink: '#6f1421' },
   PLTW: { bg: '#eef6fb', border: '#99c4e0', ink: '#17405c' },
-  Kirkwood: { bg: '#eef3ff', border: '#9db4ec', ink: '#1d346b' },
+  Kirkwood: { bg: '#eef3ff', border: '#9db4ec', ink: '#1d346b' }
 };
 
 export const getCoursePalette = (primaryTag?: string): DeptPalette =>
@@ -138,7 +138,7 @@ const WORD_TO_QUARTER: Readonly<Record<string, number>> = {
   '3': 3,
   third: 3,
   '4': 4,
-  fourth: 4,
+  fourth: 4
 };
 
 const extractQuarterNumbers = (text: string): number[] => {
@@ -210,7 +210,7 @@ export const parseQuarterSegments = (
     } else {
       segments.push({
         startQuarter: start as Quarter,
-        spanQuarters: (end - start + 1) as 1 | 2 | 3 | 4,
+        spanQuarters: (end - start + 1) as 1 | 2 | 3 | 4
       });
       start = q;
       end = q;
@@ -218,7 +218,7 @@ export const parseQuarterSegments = (
   }
   segments.push({
     startQuarter: start as Quarter,
-    spanQuarters: (end - start + 1) as 1 | 2 | 3 | 4,
+    spanQuarters: (end - start + 1) as 1 | 2 | 3 | 4
   });
 
   return segments.length >= 2 ? segments : null;
@@ -314,7 +314,7 @@ export const findFirstOpenSlot = (
           startQuarter,
           spanQuarters,
           startPeriod: p,
-          spanPeriods: isSpecialPeriod(p) ? 1 : spanPeriods,
+          spanPeriods: isSpecialPeriod(p) ? 1 : spanPeriods
         })
       ) {
         return { startQuarter, startPeriod: p };
@@ -360,7 +360,7 @@ export const buildPlannedCourse = (
     spanPeriods,
     format: course.format,
     length: course.length,
-    primaryTag: pickPrimaryTag(course.tags),
+    primaryTag: pickPrimaryTag(course.tags)
   };
 };
 
@@ -383,15 +383,15 @@ export const splitPlannedCourse = (
       ...item,
       id: `${item.id}-a-${stamp}`,
       spanQuarters: firstSpan,
-      credits: firstCredits,
+      credits: firstCredits
     },
     {
       ...item,
       id: `${item.id}-b-${stamp}`,
       startQuarter: (item.startQuarter + firstSpan) as Quarter,
       spanQuarters: secondSpan,
-      credits: secondCredits,
-    },
+      credits: secondCredits
+    }
   ];
 };
 
@@ -426,7 +426,7 @@ export const formatPlanAsCsv = (plan: FourYearPlan): string => {
         'Quarter 1',
         'Quarter 2',
         'Quarter 3',
-        'Quarter 4',
+        'Quarter 4'
       ]
         .map(csvEscape)
         .join(',')

@@ -7,7 +7,7 @@ import {
   isSpecialPeriod,
   PLANNER_ROWS,
   PlannedCourse,
-  QUARTERS,
+  QUARTERS
 } from '../types';
 import { DEPT_PALETTES, getCoursePalette, sumCredits } from './planUtils';
 
@@ -187,7 +187,7 @@ const createStyles = (): StyleRegistry => {
     `<font><sz val="10"/><color rgb="FF6B7280"/><name val="${fontFamily}"/></font>`,
     `<font><b/><sz val="12"/><color rgb="FF111827"/><name val="${fontFamily}"/></font>`,
     `<font><b/><sz val="10"/><color rgb="FFA5192B"/><name val="${fontFamily}"/></font>`,
-    `<font><b/><sz val="9.5"/><color rgb="FF4B5563"/><name val="${fontFamily}"/></font>`,
+    `<font><b/><sz val="9.5"/><color rgb="FF4B5563"/><name val="${fontFamily}"/></font>`
   ];
 
   // Required first two fills in OOXML: none & gray125
@@ -199,7 +199,7 @@ const createStyles = (): StyleRegistry => {
     '<fill><patternFill patternType="gray125"/></fill>',
     '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>',
     '<fill><patternFill patternType="solid"><fgColor rgb="FFF4F5F7"/></patternFill></fill>',
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFF9FAFB"/></patternFill></fill>',
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFF9FAFB"/></patternFill></fill>'
   ];
 
   // Borders:
@@ -215,7 +215,7 @@ const createStyles = (): StyleRegistry => {
     '<border><left/><right/><top/><bottom style="thin"><color rgb="FFCB2036"/></bottom><diagonal/></border>',
     '<border><left style="thin"><color rgb="FFE5E7EB"/></left><right style="thin"><color rgb="FFE5E7EB"/></right><top style="thin"><color rgb="FFE5E7EB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>',
     '<border><left style="thin"><color rgb="FFECEEF1"/></left><right style="thin"><color rgb="FFECEEF1"/></right><top style="thin"><color rgb="FFECEEF1"/></top><bottom style="thin"><color rgb="FFECEEF1"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>',
+    '<border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>'
   ];
 
   // cellXfs:
@@ -237,7 +237,7 @@ const createStyles = (): StyleRegistry => {
     '<xf numFmtId="0" fontId="5" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
     '<xf numFmtId="0" fontId="0" fillId="2" borderId="4" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
     '<xf numFmtId="0" fontId="5" fillId="3" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>',
-    '<xf numFmtId="0" fontId="0" fillId="2" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1" indent="1"/></xf>',
+    '<xf numFmtId="0" fontId="0" fillId="2" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1" indent="1"/></xf>'
   ];
 
   const paletteStyleMap = new Map<string, number>();
@@ -318,8 +318,8 @@ const buildCourseRuns = (item: PlannedCourse): RichRun[] => {
       text: `\n${item.courseid} · ${item.credits} cr · ${mode}`,
       bold: false,
       size: 9,
-      color: palette.ink,
-    },
+      color: palette.ink
+    }
   ];
 };
 
@@ -353,7 +353,7 @@ export const buildPlanXlsx = (
                 run.bold ? '<b/>' : '',
                 run.size ? `<sz val="${run.size}"/>` : '',
                 run.color ? `<color rgb="${toArgb(run.color)}"/>` : '',
-                '<rFont val="Calibri"/>',
+                '<rFont val="Calibri"/>'
               ]
                 .filter(Boolean)
                 .join('');
@@ -383,7 +383,7 @@ export const buildPlanXlsx = (
   const exportDate = new Date().toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
+    year: 'numeric'
   });
 
   // Title banner
@@ -394,7 +394,7 @@ export const buildPlanXlsx = (
     { col: 3, row: titleRow, style: 1 },
     { col: 4, row: titleRow, style: 1 },
     { col: 5, row: titleRow, style: 1 },
-    { col: 6, row: titleRow, style: 1 },
+    { col: 6, row: titleRow, style: 1 }
   ]);
   merges.push(`A${titleRow}:F${titleRow}`);
 
@@ -407,13 +407,13 @@ export const buildPlanXlsx = (
       style: 2,
       text: `${totalCredits} total ${
         totalCredits === 1 ? 'credit' : 'credits'
-      }  ·  Linn-Mar High School  ·  Exported ${exportDate}`,
+      }  ·  Linn-Mar High School  ·  Exported ${exportDate}`
     },
     { col: 2, row: subtitleRow, style: 2 },
     { col: 3, row: subtitleRow, style: 2 },
     { col: 4, row: subtitleRow, style: 2 },
     { col: 5, row: subtitleRow, style: 2 },
-    { col: 6, row: subtitleRow, style: 2 },
+    { col: 6, row: subtitleRow, style: 2 }
   ]);
   merges.push(`A${subtitleRow}:F${subtitleRow}`);
 
@@ -436,8 +436,8 @@ export const buildPlanXlsx = (
         col: 6,
         row: bannerRow,
         style: 4,
-        text: `${yearCredits} ${yearCredits === 1 ? 'credit' : 'credits'}`,
-      },
+        text: `${yearCredits} ${yearCredits === 1 ? 'credit' : 'credits'}`
+      }
     ]);
     merges.push(`A${bannerRow}:E${bannerRow}`);
 
@@ -449,7 +449,7 @@ export const buildPlanXlsx = (
       { col: 3, row: semHeadRow, style: 5, text: 'S1' },
       { col: 4, row: semHeadRow, style: 5 },
       { col: 5, row: semHeadRow, style: 5, text: 'S2' },
-      { col: 6, row: semHeadRow, style: 5 },
+      { col: 6, row: semHeadRow, style: 5 }
     ]);
     merges.push(`A${semHeadRow}:B${semHeadRow}`);
     merges.push(`C${semHeadRow}:D${semHeadRow}`);
@@ -464,8 +464,8 @@ export const buildPlanXlsx = (
         col: idx + 3,
         row: qHeadRow,
         style: 5,
-        text: `Q${q}`,
-      })),
+        text: `Q${q}`
+      }))
     ]);
 
     // Map covered cells for this year's rows (Early, Flex AM, P1–P8, Flex PM) × 4 quarters
@@ -496,7 +496,7 @@ export const buildPlanXlsx = (
             col: c,
             row: r,
             style: styleIdx,
-            richRuns: r === r1 && c === c1 ? buildCourseRuns(item) : undefined,
+            richRuns: r === r1 && c === c1 ? buildCourseRuns(item) : undefined
           });
         }
       }
@@ -509,7 +509,7 @@ export const buildPlanXlsx = (
         merges.push(`A${r}:B${r}`);
         rowCells = [
           { col: 1, row: r, style: 5, text: rowDef.label },
-          { col: 2, row: r, style: 5 },
+          { col: 2, row: r, style: 5 }
         ];
       } else {
         const isBlockStart = rowDef.period % 2 === 1;
@@ -522,10 +522,10 @@ export const buildPlanXlsx = (
                 col: 1,
                 row: r,
                 style: 5,
-                text: `B${rowDef.block}`,
+                text: `B${rowDef.block}`
               }
             : { col: 1, row: r, style: 5 },
-          { col: 2, row: r, style: 5, text: rowDef.label },
+          { col: 2, row: r, style: 5, text: rowDef.label }
         ];
       }
       for (const q of QUARTERS) {
@@ -548,7 +548,7 @@ export const buildPlanXlsx = (
     { col: 3, row: notesTitleRow, style: 7 },
     { col: 4, row: notesTitleRow, style: 7 },
     { col: 5, row: notesTitleRow, style: 7 },
-    { col: 6, row: notesTitleRow, style: 7 },
+    { col: 6, row: notesTitleRow, style: 7 }
   ]);
   merges.push(`A${notesTitleRow}:F${notesTitleRow}`);
 
@@ -559,7 +559,7 @@ export const buildPlanXlsx = (
     { col: 3, row: notesBodyRow, style: 8 },
     { col: 4, row: notesBodyRow, style: 8 },
     { col: 5, row: notesBodyRow, style: 8 },
-    { col: 6, row: notesBodyRow, style: 8 },
+    { col: 6, row: notesBodyRow, style: 8 }
   ]);
   merges.push(`A${notesBodyRow}:F${notesBodyRow}`);
 
@@ -620,9 +620,9 @@ export const buildPlanXlsx = (
     { name: 'xl/workbook.xml', data: encoder.encode(workbookXml) },
     {
       name: 'xl/_rels/workbook.xml.rels',
-      data: encoder.encode(workbookRelsXml),
+      data: encoder.encode(workbookRelsXml)
     },
     { name: 'xl/styles.xml', data: encoder.encode(renderStylesXml(styles)) },
-    { name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheetXml) },
+    { name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheetXml) }
   ]);
 };

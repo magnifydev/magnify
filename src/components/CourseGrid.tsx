@@ -25,7 +25,7 @@ const CourseGridComponent: FC<CourseGridProps> = ({
   onEditCourse,
   onHighlightCourse,
   onNotify,
-  onClearFilters,
+  onClearFilters
 }) => {
   const columns = useMemo(
     () => distributeIntoColumns(items, numColumns),

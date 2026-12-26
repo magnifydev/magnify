@@ -3,7 +3,7 @@ import { SchoolCalendar } from '../types';
 import {
   findCalendarProblems,
   getSchoolDays,
-  normalizeSchoolCalendar,
+  normalizeSchoolCalendar
 } from '../utils/schoolSchedule';
 import { CloseIcon } from './Icons';
 import { ChangeEvent, FC, FormEvent, useEffect, useRef, useState } from 'react';
@@ -25,7 +25,7 @@ const fromLines = (text: string) => text.split(/[\s,]+/).filter(Boolean);
 const CalendarReviewDialog: FC<ReviewDialogProps> = ({
   parsed,
   onSave,
-  onCancel,
+  onCancel
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [calendar, setCalendar] = useState(parsed);
@@ -155,7 +155,7 @@ const CalendarReviewDialog: FC<ReviewDialogProps> = ({
                 update({
                   quarterEnds: calendar.quarterEnds.map((d, j) =>
                     j === i ? value : d
-                  ) as SchoolCalendar['quarterEnds'],
+                  ) as SchoolCalendar['quarterEnds']
                 })
               )
             )}
@@ -212,7 +212,7 @@ const CalendarReviewDialog: FC<ReviewDialogProps> = ({
 export const CalendarSettings: FC<CalendarSettingsProps> = ({
   calendars,
   onSave,
-  onNotify,
+  onNotify
 }) => {
   const [isReading, setIsReading] = useState(false);
   const [parsed, setParsed] = useState<SchoolCalendar | null>(null);

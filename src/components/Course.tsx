@@ -8,7 +8,7 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useState
 } from 'react';
 
 interface CourseProps {
@@ -34,7 +34,7 @@ const CourseComponent: FC<CourseProps> = ({
   onHighlightCourse,
   onNotify,
   isNested = false,
-  isHighlighted = false,
+  isHighlighted = false
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -119,7 +119,7 @@ const CourseComponent: FC<CourseProps> = ({
     'course-card',
     isVenture ? 'course-card--venture' : '',
     isNested ? 'course-card--nested' : '',
-    isHighlighted ? 'course-card--highlighted' : '',
+    isHighlighted ? 'course-card--highlighted' : ''
   ]
     .filter(Boolean)
     .join(' ');

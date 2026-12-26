@@ -4,7 +4,7 @@ import {
   GRADE_YEARS,
   GradeYear,
   PlannedCourse,
-  SchoolCalendar,
+  SchoolCalendar
 } from '../types';
 import { CloseIcon } from './Icons';
 import { FC, FormEvent, memo, useEffect, useRef, useState } from 'react';
@@ -25,7 +25,7 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
   defaultGrade,
   defaultSchoolYear,
   onExport,
-  onCancel,
+  onCancel
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hasCourses = (grade: GradeYear) => items.some((i) => i.grade === grade);

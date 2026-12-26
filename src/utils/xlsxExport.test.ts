@@ -32,7 +32,7 @@ describe('buildPlanXlsx', () => {
           startPeriod: 1,
           spanQuarters: 2,
           spanPeriods: 2,
-          primaryTag: 'Math',
+          primaryTag: 'Math'
         },
         {
           id: 'item-2',
@@ -45,9 +45,9 @@ describe('buildPlanXlsx', () => {
           startPeriod: 1,
           spanQuarters: 4,
           spanPeriods: 1,
-          primaryTag: 'Math',
-        },
-      ],
+          primaryTag: 'Math'
+        }
+      ]
     };
 
     const bytes = buildPlanXlsx(plan, { ownerName: 'Erich Nguyen' });

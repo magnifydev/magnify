@@ -14,7 +14,7 @@ import {
   PLANNER_ROWS,
   Quarter,
   QUARTERS,
-  SchoolCalendar,
+  SchoolCalendar
 } from '../types';
 import { IndexedCourse, scoreCourseSearch } from '../utils';
 import { buildPlanIcs } from '../utils/icsExport';
@@ -23,7 +23,7 @@ import {
   getValidStartPeriods,
   hasSlotConflict,
   snapStartPeriod,
-  sumCredits,
+  sumCredits
 } from '../utils/planUtils';
 import { buildPlanXlsx, formatPlanOwnerTitle } from '../utils/xlsxExport';
 import { CalendarExportDialog } from './CalendarExportDialog';
@@ -37,7 +37,7 @@ import {
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
-  TrashIcon,
+  TrashIcon
 } from './Icons';
 import { FC, memo, useCallback, useMemo, useState } from 'react';
 
@@ -82,7 +82,7 @@ const SYNC_LABELS: Record<PlanSyncStatus, string> = {
   loading: 'Loading plan…',
   saving: 'Syncing…',
   synced: 'Synced to account',
-  error: 'Sync failed (saved locally)',
+  error: 'Sync failed (saved locally)'
 };
 
 const buildFileName = (
@@ -118,14 +118,14 @@ const formatLastSynced = (iso?: string): string | null => {
   if (isToday) {
     return date.toLocaleTimeString(undefined, {
       hour: 'numeric',
-      minute: '2-digit',
+      minute: '2-digit'
     });
   }
   return date.toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 };
 
@@ -160,7 +160,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   onChangeNotes,
   onJumpToCourse,
   onSignIn,
-  onNotify,
+  onNotify
 }) => {
   const [activeTab, setActiveTab] = useState<PlannerTab>(9);
   const [pickerGrade, setPickerGrade] = useState<GradeYear>(9);
@@ -251,7 +251,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       const result = onMoveCourse(draggingId, {
         grade,
         startQuarter: targetQuarter,
-        startPeriod: targetPeriod,
+        startPeriod: targetPeriod
       });
       setDraggingId(null);
       if (!result.ok) {
@@ -279,7 +279,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           startQuarter: clampedQuarter,
           spanQuarters: dragged.spanQuarters,
           startPeriod: snappedPeriod,
-          spanPeriods: effectiveSpanPeriods,
+          spanPeriods: effectiveSpanPeriods
         },
         draggingId
       );
@@ -299,7 +299,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           startPeriod: snappedPeriod,
           spanQuarters: dragged.spanQuarters,
           spanPeriods: effectiveSpanPeriods,
-          valid,
+          valid
         };
       });
     },
@@ -426,7 +426,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                 className="planner-block-head"
                 style={{
                   gridColumn: 1,
-                  gridRow: `${(b - 1) * 2 + 5} / span 2`,
+                  gridRow: `${(b - 1) * 2 + 5} / span 2`
                 }}
               >
                 B{b}
@@ -448,7 +448,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                     }`}
                     style={{
                       gridColumn: isSpecial ? '1 / span 2' : 2,
-                      gridRow,
+                      gridRow
                     }}
                   >
                     {rowDef.label}
@@ -490,7 +490,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   }`,
                   gridRow: `${
                     getRowIndex(dropPreview.startPeriod) + 3
-                  } / span ${dropPreview.spanPeriods}`,
+                  } / span ${dropPreview.spanPeriods}`
                 }}
               />
             )}
@@ -508,7 +508,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   }`,
                   gridRow: `${
                     getRowIndex(dropPreview.startPeriod) + 3
-                  } / span ${dropPreview.spanPeriods}`,
+                  } / span ${dropPreview.spanPeriods}`
                 }}
               />
             )}
@@ -537,7 +537,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                     gridRow: `${itemGridRow} / span ${effectiveSpanPeriods}`,
                     backgroundColor: palette.bg,
                     borderColor: palette.border,
-                    color: palette.ink,
+                    color: palette.ink
                   }}
                   onDragStart={() => setDraggingId(item.id)}
                   onDragEnd={() => {
@@ -781,7 +781,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                     const res = onMoveCourse(selectedItem.id, {
                       grade: Number(e.target.value) as GradeYear,
                       startQuarter: selectedItem.startQuarter,
-                      startPeriod: selectedItem.startPeriod,
+                      startPeriod: selectedItem.startPeriod
                     });
                     if (!res.ok) onNotify(res.reason || 'Conflict.', true);
                   }}
@@ -803,7 +803,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                     const res = onMoveCourse(selectedItem.id, {
                       grade: selectedItem.grade,
                       startQuarter: Number(e.target.value) as Quarter,
-                      startPeriod: selectedItem.startPeriod,
+                      startPeriod: selectedItem.startPeriod
                     });
                     if (!res.ok) onNotify(res.reason || 'Conflict.', true);
                   }}
@@ -825,7 +825,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                     const res = onMoveCourse(selectedItem.id, {
                       grade: selectedItem.grade,
                       startQuarter: selectedItem.startQuarter,
-                      startPeriod: Number(e.target.value),
+                      startPeriod: Number(e.target.value)
                     });
                     if (!res.ok) onNotify(res.reason || 'Conflict.', true);
                   }}
@@ -863,7 +863,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                       grade: selectedItem.grade,
                       startQuarter: selectedItem.startQuarter,
                       startPeriod: selectedItem.startPeriod,
-                      spanQuarters: Number(e.target.value) as 1 | 2 | 3 | 4,
+                      spanQuarters: Number(e.target.value) as 1 | 2 | 3 | 4
                     });
                     if (!res.ok) onNotify(res.reason || 'Conflict.', true);
                   }}
@@ -886,7 +886,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                       grade: selectedItem.grade,
                       startQuarter: selectedItem.startQuarter,
                       startPeriod: selectedItem.startPeriod,
-                      spanPeriods: Number(e.target.value) as 1 | 2 | 3 | 4,
+                      spanPeriods: Number(e.target.value) as 1 | 2 | 3 | 4
                     });
                     if (!res.ok) onNotify(res.reason || 'Conflict.', true);
                   }}

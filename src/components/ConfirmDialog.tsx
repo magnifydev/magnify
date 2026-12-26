@@ -18,7 +18,7 @@ const ConfirmDialogComponent: FC<ConfirmDialogProps> = ({
   confirmLabel = 'Confirm',
   isBusy = false,
   onConfirm,
-  onCancel,
+  onCancel
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
 

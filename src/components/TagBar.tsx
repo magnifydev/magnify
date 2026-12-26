@@ -27,7 +27,7 @@ const TagBarComponent: FC<TagBarProps> = ({
   onSortChange,
   onTagToggle,
   onClearTags,
-  onClearAll,
+  onClearAll
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
@@ -75,7 +75,7 @@ const TagBarComponent: FC<TagBarProps> = ({
     if (!el) return;
     el.scrollBy({
       left: dir * Math.max(200, Math.round(el.clientWidth * 0.5)),
-      behavior: 'smooth',
+      behavior: 'smooth'
     });
   }, []);
 

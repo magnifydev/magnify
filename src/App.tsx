@@ -15,7 +15,7 @@ import {
   TagBar,
   Toast,
   TopBar,
-  UpdateCatalogDrawer,
+  UpdateCatalogDrawer
 } from './components';
 import {
   useAppConfig,
@@ -23,14 +23,14 @@ import {
   useColumnCount,
   useCourses,
   useFourYearPlan,
-  useToast,
+  useToast
 } from './hooks';
 import { CourseEntry, CourseType } from './types';
 import {
   normalizeQuery,
   scoreCourseSearch,
   scrollToCourseHash,
-  scrollToTop,
+  scrollToTop
 } from './utils';
 import {
   FC,
@@ -39,7 +39,7 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useState
 } from 'react';
 
 const App: FC = () => {
@@ -49,7 +49,7 @@ const App: FC = () => {
     config: appConfig,
     tagIdToValue,
     updateAppConfig,
-    saveSchoolCalendar,
+    saveSchoolCalendar
   } = useAppConfig();
   const {
     courseData,
@@ -61,7 +61,7 @@ const App: FC = () => {
     deleteCourse,
     publishCatalog,
     listBackups,
-    restoreBackup,
+    restoreBackup
   } = useCourses();
   const {
     plan,
@@ -71,7 +71,7 @@ const App: FC = () => {
     splitCourseInPlan,
     removeCourseFromPlan,
     clearGrade,
-    setNotes,
+    setNotes
   } = useFourYearPlan(user?.uid);
   const numColumns = useColumnCount();
 

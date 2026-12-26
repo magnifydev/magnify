@@ -4,7 +4,7 @@ import {
   isSpecialPeriod,
   PlannedCourse,
   PLANNER_ROWS,
-  SchoolCalendar,
+  SchoolCalendar
 } from '../types';
 import { addDays, getSchoolDays, weekdaysBetween } from './schoolSchedule';
 
@@ -99,14 +99,14 @@ const buildCourseEvent = (
       ? [
           `EXDATE;TZID=${TIME_ZONE}:${skipped
             .map((d) => toLocalDateTime(d, startTime))
-            .join(',')}`,
+            .join(',')}`
         ]
       : []),
     `SUMMARY:${escapeText(item.coursename)}`,
     `DESCRIPTION:${escapeText(
       `${item.courseid} · ${describePeriods(item)} · ${item.credits} credits`
     )}`,
-    'END:VEVENT',
+    'END:VEVENT'
   ];
 };
 
@@ -119,7 +119,7 @@ const buildEarlyDismissalEvent = (date: string, stamp: string): string[] => [
   'SUMMARY:2-hour early dismissal',
   'DESCRIPTION:Classes meet on a shortened bell schedule.',
   'TRANSP:TRANSPARENT',
-  'END:VEVENT',
+  'END:VEVENT'
 ];
 
 const VTIMEZONE = [
@@ -139,7 +139,7 @@ const VTIMEZONE = [
   'TZOFFSETTO:-0600',
   'TZNAME:CST',
   'END:STANDARD',
-  'END:VTIMEZONE',
+  'END:VTIMEZONE'
 ];
 
 /**
@@ -174,7 +174,7 @@ export const buildPlanIcs = (
     ...calendar.earlyDismissals
       .filter((date) => plannedDays.has(date))
       .flatMap((date) => buildEarlyDismissalEvent(date, stamp)),
-    'END:VCALENDAR',
+    'END:VCALENDAR'
   ];
   return `${lines.map(foldLine).join('\r\n')}\r\n`;
 };

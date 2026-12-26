@@ -8,5 +8,5 @@ export const links = {
     'https://www.congressionalappchallenge.us/23-ia02/',
   varunLinkedin: 'https://www.linkedin.com/in/varun-a-pradeep/',
   erichLinkedin: 'https://www.linkedin.com/in/erich-nguyen/',
-  schoolYear: '2027-2028',
+  schoolYear: '2027-2028'
 };

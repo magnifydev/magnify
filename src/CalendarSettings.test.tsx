@@ -14,7 +14,7 @@ const importPdf = () => {
   );
   const pdf = new File(['%PDF'], 'calendar.pdf', { type: 'application/pdf' });
   fireEvent.change(screen.getByLabelText('Import school calendar PDF'), {
-    target: { files: [pdf] },
+    target: { files: [pdf] }
   });
   return { onSave, onNotify };
 };
@@ -38,7 +38,7 @@ describe('CalendarSettings', () => {
     importPdf();
     expect(await screen.findByText(/The PDF says 174/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Days off'), {
-      target: { value: [...noSchool, '2027-11-24'].join('\n') },
+      target: { value: [...noSchool, '2027-11-24'].join('\n') }
     });
     expect(screen.getByText(/174 student days, the same/)).toBeInTheDocument();
   });
@@ -46,7 +46,7 @@ describe('CalendarSettings', () => {
   test('blocks saving dates that cannot be right', async () => {
     jest.mocked(parseCalendarPdf).mockResolvedValue({
       ...calendar2027,
-      quarterEnds: ['2028-01-07', '2027-10-21', '2028-03-23', '2028-05-25'],
+      quarterEnds: ['2028-01-07', '2027-10-21', '2028-03-23', '2028-05-25']
     });
     importPdf();
     expect(await screen.findByRole('alert')).toBeInTheDocument();

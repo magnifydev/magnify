@@ -3,14 +3,14 @@ import {
   AdminUserRecord,
   AppConfig,
   CatalogBackupMeta,
-  useAdmins,
+  useAdmins
 } from '../hooks';
 import {
   MAX_PDF_BYTES,
   ParseLogEntry,
   ParseProgress,
   parseProgramOfStudiesPdf,
-  SectionResult,
+  SectionResult
 } from '../services/pdfParser';
 import { CourseDataType, CourseEntry, SchoolCalendar } from '../types';
 import { isEmptyFieldValue } from '../utils';
@@ -18,7 +18,7 @@ import {
   applyCatalogDiff,
   buildCatalogDiff,
   CatalogDiff,
-  computeWordDiff,
+  computeWordDiff
 } from '../utils/catalogDiff';
 import { formatPageRanges } from '../utils/pdfTextExtractor';
 import { CalendarSettings } from './CalendarSettings';
@@ -33,7 +33,7 @@ import {
   PlusIcon,
   RotateCcwIcon,
   TrashIcon,
-  UploadIcon,
+  UploadIcon
 } from './Icons';
 import {
   FC,
@@ -42,7 +42,7 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useState
 } from 'react';
 
 type AdminTab = 'parse' | 'manage' | 'backups' | 'admins' | 'settings';
@@ -88,7 +88,7 @@ const FIELD_LABELS: Record<string, string> = {
   considerations: 'Considerations',
   courses: 'Bundled Courses',
   description: 'Description',
-  tags: 'Tags',
+  tags: 'Tags'
 };
 
 const formatDuration = (ms: number): string => {
@@ -104,7 +104,7 @@ const LIVE_STATUS_LABELS: Record<ParseProgress['liveStatus'], string> = {
   thinking: 'Extracting courses with AI',
   streaming: 'Extracting courses with AI',
   retrying: 'Waiting to retry',
-  done: 'Complete',
+  done: 'Complete'
 };
 
 const formatDateTime = (iso?: string): string => {
@@ -115,7 +115,7 @@ const formatDateTime = (iso?: string): string => {
       day: 'numeric',
       year: 'numeric',
       hour: 'numeric',
-      minute: '2-digit',
+      minute: '2-digit'
     });
   } catch {
     return iso;
@@ -136,7 +136,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onSaveSchoolCalendar,
   onListBackups,
   onRestoreBackup,
-  onNotify,
+  onNotify
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -228,7 +228,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     loading: loadingAdmins,
     loadAdmins,
     addAdmin,
-    removeAdmin,
+    removeAdmin
   } = useAdmins();
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [adminError, setAdminError] = useState<string | null>(null);
@@ -261,7 +261,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       appConfig.programOfStudiesPDF,
       appConfig.schoolYear,
       settingsPdfUrl,
-      settingsYear,
+      settingsYear
     ]
   );
 
@@ -351,7 +351,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     newTagLabel,
     newTagValue,
     onNotify,
-    persistTags,
+    persistTags
   ]);
 
   const handleRemoveTag = useCallback(
@@ -596,13 +596,13 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       await onPublishCatalog(nextCourses, {
         schoolYear: yearLabel,
         createdBy: userEmail || 'Admin',
-        label: `AI import (+${selectedAdded.size} / ~${selectedChanged.size} / -${selectedRemoved.size})`,
+        label: `AI import (+${selectedAdded.size} / ~${selectedChanged.size} / -${selectedRemoved.size})`
       });
       await onUpdateAppConfig(
         {
           schoolYear: yearLabel,
           programOfStudiesPDF:
-            pdfUrlInput.trim() || appConfig.programOfStudiesPDF,
+            pdfUrlInput.trim() || appConfig.programOfStudiesPDF
         },
         userEmail || 'Admin'
       );
@@ -646,7 +646,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     selectedChanged,
     selectedRemoved,
     totalSelectedChanges,
-    userEmail,
+    userEmail
   ]);
 
   const handleRestore = useCallback(
@@ -713,7 +713,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         await onUpdateAppConfig(
           {
             schoolYear: settingsYear.trim(),
-            programOfStudiesPDF: settingsPdfUrl.trim(),
+            programOfStudiesPDF: settingsPdfUrl.trim()
           },
           userEmail || 'Admin'
         );
@@ -773,7 +773,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
             ['manage', 'Manage'],
             ['backups', 'Backups'],
             ['admins', 'Admins'],
-            ['settings', 'Settings'],
+            ['settings', 'Settings']
           ] as const
         ).map(([id, label]) => (
           <button
@@ -1465,7 +1465,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         onClick={() =>
                           setConfirmDeleteTarget({
                             key: entry.key,
-                            name: entry.course.coursename,
+                            name: entry.course.coursename
                           })
                         }
                         aria-label={`Delete ${entry.course.coursename}`}

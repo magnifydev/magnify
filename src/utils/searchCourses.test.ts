@@ -11,7 +11,7 @@ const runSearch = (query: string) =>
       name: entry.course.coursename,
       id: entry.course.courseid,
       tags: entry.course.tags ?? [],
-      score: scoreCourseSearch(entry.searchDoc, query),
+      score: scoreCourseSearch(entry.searchDoc, query)
     }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
