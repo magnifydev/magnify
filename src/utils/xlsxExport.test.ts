@@ -72,9 +72,11 @@ describe('buildPlanXlsx', () => {
     expect(text).toContain('Flex AM');
     expect(text).toContain('Flex PM');
     expect(text).toContain('AP Calculus BC');
-    expect(text).toContain('MAT511 · 10 cr · Block');
+    expect(text).toContain('MAT511 · 10 cr');
+    expect(text).not.toContain('cr · Block');
     expect(text).toContain('Geometry');
-    expect(text).toContain('MAT220 · 10 cr · Skinny');
+    expect(text).toContain('MAT220 · 10 cr');
+    expect(text).not.toContain('cr · Skinny');
     expect(text).toContain('Calculus 3 at Coe College');
   });
 });

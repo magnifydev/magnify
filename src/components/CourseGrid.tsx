@@ -1,5 +1,10 @@
 import { CourseEntry } from '../types';
-import { distributeIntoColumns, IndexedCourse } from '../utils';
+import {
+  distributeIntoColumns,
+  extractCourseIds,
+  extractExactCourseIds,
+  IndexedCourse,
+} from '../utils';
 import { ClearFilter } from './ClearFilter';
 import { Course } from './Course';
 import { FC, memo, useMemo } from 'react';
@@ -55,7 +60,10 @@ const CourseGridComponent: FC<CourseGridProps> = ({
               isHighlighted={
                 highlightedId !== null &&
                 (highlightedId === primaryId ||
-                  course.courseid.includes(highlightedId))
+                  extractCourseIds(course.courseid).includes(highlightedId) ||
+                  extractExactCourseIds(course.courseid).includes(
+                    highlightedId
+                  ))
               }
               onEditCourse={onEditCourse}
               onHighlightCourse={onHighlightCourse}

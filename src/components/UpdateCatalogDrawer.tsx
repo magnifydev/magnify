@@ -59,7 +59,12 @@ interface UpdateCatalogDrawerProps {
   onDeleteCourse: (courseKey: string) => Promise<void>;
   onPublishCatalog: (
     nextCourses: CourseDataType,
-    options: { schoolYear: string; createdBy: string; label?: string }
+    options: {
+      schoolYear: string;
+      previousSchoolYear?: string;
+      createdBy: string;
+      label?: string;
+    }
   ) => Promise<void>;
   onUpdateAppConfig: (
     next: Partial<
@@ -68,6 +73,7 @@ interface UpdateCatalogDrawerProps {
     updatedBy?: string
   ) => Promise<void>;
   onSaveSchoolCalendar: (calendar: SchoolCalendar) => Promise<void>;
+  onDeleteSchoolCalendar?: (schoolYear: string) => Promise<void>;
   onListBackups: () => Promise<CatalogBackupMeta[]>;
   onRestoreBackup: (backupId: string, createdBy: string) => Promise<number>;
   onNotify: (message: string, isError?: boolean) => void;
@@ -122,6 +128,8 @@ const formatDateTime = (iso?: string): string => {
   }
 };
 
+let lastAdminTab: AdminTab = 'parse';
+
 const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onClose,
   currentCourses,
@@ -134,6 +142,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   onPublishCatalog,
   onUpdateAppConfig,
   onSaveSchoolCalendar,
+  onDeleteSchoolCalendar,
   onListBackups,
   onRestoreBackup,
   onNotify,
@@ -141,7 +150,10 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('parse');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => lastAdminTab);
+  useEffect(() => {
+    lastAdminTab = activeTab;
+  }, [activeTab]);
 
   // Parse state (leave inputs blank instead of pre-filling current year/URL)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -166,6 +178,13 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
 
   // Diff & publish state
   const [diff, setDiff] = useState<CatalogDiff | null>(null);
+  const [diffBaseCourses, setDiffBaseCourses] = useState<CourseDataType | null>(
+    null
+  );
+  const isDiffStale =
+    diff !== null &&
+    diffBaseCourses !== null &&
+    currentCourses !== diffBaseCourses;
   const [diffTab, setDiffTab] = useState<DiffTab>('added');
   const [reviewedTabs, setReviewedTabs] = useState<Set<DiffTab>>(new Set());
   const [diffQuery, setDiffQuery] = useState('');
@@ -266,9 +285,10 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   );
 
   useEffect(() => {
+    if (generalDirty) return;
     setSettingsYear(appConfig.schoolYear);
     setSettingsPdfUrl(appConfig.programOfStudiesPDF);
-  }, [appConfig.programOfStudiesPDF, appConfig.schoolYear]);
+  }, [appConfig.programOfStudiesPDF, appConfig.schoolYear, generalDirty]);
 
   useEffect(() => {
     const dialog = tagDialogRef.current;
@@ -394,8 +414,12 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
 
   useEffect(() => {
     if (activeTab === 'backups') refreshBackups();
-    if (activeTab === 'admins') loadAdmins().catch(() => {});
-  }, [activeTab, loadAdmins, refreshBackups]);
+    if (activeTab === 'admins') {
+      loadAdmins().catch(() => {
+        onNotify('Could not load admins.', true);
+      });
+    }
+  }, [activeTab, loadAdmins, onNotify, refreshBackups]);
 
   useEffect(() => {
     return () => {
@@ -478,6 +502,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       setSkippedPages(result.skippedPages ?? []);
 
       const nextDiff = buildCatalogDiff(currentCourses, result.courses);
+      setDiffBaseCourses(currentCourses);
       setDiff(nextDiff);
       setParseWarnings(result.warnings);
       setParseLogs(result.logs);
@@ -578,7 +603,13 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   }, []);
 
   const handlePublish = useCallback(async () => {
-    if (!diff || isPublishing || totalSelectedChanges === 0 || !allTabsReviewed)
+    if (
+      !diff ||
+      isDiffStale ||
+      isPublishing ||
+      totalSelectedChanges === 0 ||
+      !allTabsReviewed
+    )
       return;
 
     setIsPublishing(true);
@@ -595,29 +626,45 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         schoolYearInput.trim() || detectedYear || appConfig.schoolYear;
       await onPublishCatalog(nextCourses, {
         schoolYear: yearLabel,
+        previousSchoolYear: appConfig.schoolYear,
         createdBy: userEmail || 'Admin',
         label: `AI import (+${selectedAdded.size} / ~${selectedChanged.size} / -${selectedRemoved.size})`,
       });
-      await onUpdateAppConfig(
-        {
-          schoolYear: yearLabel,
-          programOfStudiesPDF:
-            pdfUrlInput.trim() || appConfig.programOfStudiesPDF,
-        },
-        userEmail || 'Admin'
-      );
       setDiff(null);
+      setDiffBaseCourses(null);
       setReviewedTabs(new Set());
       setSelectedFile(null);
       setProgress(null);
       setSchoolYearInput('');
       setPdfUrlInput('');
       setDetectedYear(undefined);
-      onNotify(
-        `Published ${totalSelectedChanges} update${
-          totalSelectedChanges === 1 ? '' : 's'
-        } (backup saved)`
-      );
+      let configError = false;
+      try {
+        await onUpdateAppConfig(
+          {
+            schoolYear: yearLabel,
+            programOfStudiesPDF:
+              pdfUrlInput.trim() || appConfig.programOfStudiesPDF,
+          },
+          userEmail || 'Admin'
+        );
+      } catch {
+        configError = true;
+      }
+      if (configError) {
+        onNotify(
+          `Published ${totalSelectedChanges} update${
+            totalSelectedChanges === 1 ? '' : 's'
+          }, but could not update catalog settings.`,
+          true
+        );
+      } else {
+        onNotify(
+          `Published ${totalSelectedChanges} update${
+            totalSelectedChanges === 1 ? '' : 's'
+          } (snapshot saved)`
+        );
+      }
       onClose();
     } catch (error) {
       setParseError(
@@ -634,6 +681,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     appConfig.schoolYear,
     currentCourses,
     detectedYear,
+    isDiffStale,
     diff,
     isPublishing,
     onClose,
@@ -708,12 +756,18 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
   const handleSaveSettings = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      const trimmedYear = settingsYear.trim();
+      const trimmedUrl = settingsPdfUrl.trim();
+      if (!trimmedYear || !trimmedUrl) {
+        onNotify('School year and PDF URL cannot be blank.', true);
+        return;
+      }
       setSavingSettings(true);
       try {
         await onUpdateAppConfig(
           {
-            schoolYear: settingsYear.trim(),
-            programOfStudiesPDF: settingsPdfUrl.trim(),
+            schoolYear: trimmedYear,
+            programOfStudiesPDF: trimmedUrl,
           },
           userEmail || 'Admin'
         );
@@ -885,8 +939,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                     Your browser reads the PDF text locally, then Google Gemini
                     AI converts each batch of course pages into structured data.
                     Nothing changes live until you review the diff and click{' '}
-                    <strong>Publish</strong>. A full backup is saved
-                    automatically beforehand.
+                    <strong>Publish</strong>. A backup snapshot is saved when
+                    publishing.
                   </p>
                 </div>
               </div>
@@ -1070,6 +1124,16 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                   </details>
                 )}
 
+                {isDiffStale && (
+                  <div className="form-alert form-alert--warn" role="alert">
+                    <span>
+                      The live catalog changed after this diff was generated.
+                      Click Start over and re-import before publishing so manual
+                      edits are not overwritten.
+                    </span>
+                  </div>
+                )}
+
                 <div className="diff-summary">
                   <span>
                     <strong>{diff.unchangedCount}</strong> unchanged
@@ -1079,6 +1143,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                     className="btn-text"
                     onClick={() => {
                       setDiff(null);
+                      setDiffBaseCourses(null);
                       setProgress(null);
                       setParseSections([]);
                     }}
@@ -1151,9 +1216,11 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         type="button"
                         className="btn-text"
                         onClick={() =>
-                          setSelectedAdded(
-                            new Set(visibleAdded.map((i) => i.key))
-                          )
+                          setSelectedAdded((prev) => {
+                            const next = new Set(prev);
+                            visibleAdded.forEach((i) => next.add(i.key));
+                            return next;
+                          })
                         }
                       >
                         Select all
@@ -1161,7 +1228,13 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                       <button
                         type="button"
                         className="btn-text"
-                        onClick={() => setSelectedAdded(new Set())}
+                        onClick={() =>
+                          setSelectedAdded((prev) => {
+                            const next = new Set(prev);
+                            visibleAdded.forEach((i) => next.delete(i.key));
+                            return next;
+                          })
+                        }
                       >
                         Select none
                       </button>
@@ -1173,9 +1246,11 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         type="button"
                         className="btn-text"
                         onClick={() =>
-                          setSelectedChanged(
-                            new Set(visibleChanged.map((i) => i.key))
-                          )
+                          setSelectedChanged((prev) => {
+                            const next = new Set(prev);
+                            visibleChanged.forEach((i) => next.add(i.key));
+                            return next;
+                          })
                         }
                       >
                         Select all
@@ -1183,7 +1258,13 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                       <button
                         type="button"
                         className="btn-text"
-                        onClick={() => setSelectedChanged(new Set())}
+                        onClick={() =>
+                          setSelectedChanged((prev) => {
+                            const next = new Set(prev);
+                            visibleChanged.forEach((i) => next.delete(i.key));
+                            return next;
+                          })
+                        }
                       >
                         Select none
                       </button>
@@ -1195,9 +1276,11 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         type="button"
                         className="btn-text"
                         onClick={() =>
-                          setSelectedRemoved(
-                            new Set(visibleRemoved.map((i) => i.key))
-                          )
+                          setSelectedRemoved((prev) => {
+                            const next = new Set(prev);
+                            visibleRemoved.forEach((i) => next.add(i.key));
+                            return next;
+                          })
                         }
                       >
                         Select all
@@ -1205,7 +1288,13 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                       <button
                         type="button"
                         className="btn-text"
-                        onClick={() => setSelectedRemoved(new Set())}
+                        onClick={() =>
+                          setSelectedRemoved((prev) => {
+                            const next = new Set(prev);
+                            visibleRemoved.forEach((i) => next.delete(i.key));
+                            return next;
+                          })
+                        }
                       >
                         Select none
                       </button>
@@ -1409,7 +1498,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
             <div className="manage-toolbar">
               <input
                 type="search"
-                className="field-input diff-search"
+                className="field-input"
                 placeholder="Search courses by name or ID…"
                 value={manageQuery}
                 onChange={(e) => setManageQuery(e.target.value)}
@@ -1520,7 +1609,20 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                         )}
                       </div>
                       <span className="field-hint">
-                        {b.schoolYear} · {b.courseCount} courses · {b.createdBy}
+                        {b.schoolYear}
+                        {(() => {
+                          if (!b.createdAt) return null;
+                          const date = new Date(b.createdAt);
+                          if (Number.isNaN(date.getTime())) return null;
+                          return ` · ${date.toLocaleString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}`;
+                        })()}{' '}
+                        · {b.courseCount} courses · {b.createdBy}
                       </span>
                     </div>
                     {!b.isCurrent && (
@@ -1663,6 +1765,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
             <CalendarSettings
               calendars={appConfig.schoolCalendars}
               onSave={onSaveSchoolCalendar}
+              onDelete={onDeleteSchoolCalendar}
               onNotify={onNotify}
             />
 
@@ -1920,9 +2023,17 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         ref={tagDialogRef}
         className="modal-dialog modal-dialog--sm"
         aria-labelledby="tag-modal-title"
-        onCancel={() => setEditingTagKey(null)}
+        onCancel={(e) => {
+          if (savingTags) {
+            e.preventDefault();
+            return;
+          }
+          setEditingTagKey(null);
+        }}
         onClick={(e) => {
-          if (e.target === tagDialogRef.current) setEditingTagKey(null);
+          if (!savingTags && e.target === tagDialogRef.current) {
+            setEditingTagKey(null);
+          }
         }}
       >
         <div className="modal-card">
@@ -1934,6 +2045,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
               type="button"
               className="icon-btn"
               onClick={() => setEditingTagKey(null)}
+              disabled={savingTags}
               aria-label="Close tag modal"
             >
               <CloseIcon />
@@ -1990,6 +2102,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 type="button"
                 className="btn btn--secondary"
                 onClick={() => setEditingTagKey(null)}
+                disabled={savingTags}
               >
                 Cancel
               </button>
@@ -1997,10 +2110,15 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 type="button"
                 className="btn btn--primary"
                 onClick={handleSaveTagModal}
+                disabled={savingTags}
               >
                 <CheckIcon />
                 <span>
-                  {editingTagKey === '__new__' ? 'Add Tag' : 'Save Tag'}
+                  {savingTags
+                    ? 'Saving…'
+                    : editingTagKey === '__new__'
+                    ? 'Add Tag'
+                    : 'Save Tag'}
                 </span>
               </button>
             </div>

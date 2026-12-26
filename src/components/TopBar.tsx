@@ -28,7 +28,12 @@ const TopBarComponent: FC<TopBarProps> = ({
       }
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) {
+      if (
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        target?.isContentEditable
+      ) {
         return;
       }
       event.preventDefault();

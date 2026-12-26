@@ -128,7 +128,7 @@ const CourseComponent: FC<CourseProps> = ({
     <article
       className={cardClass}
       id={isNested ? undefined : jumpId}
-      data-course-ids={allCourseIds.join(' ')}
+      data-course-ids={isNested ? undefined : allCourseIds.join(' ')}
     >
       <span className="course-id-badge" title={course.courseid}>
         {course.courseid}

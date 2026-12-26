@@ -139,13 +139,19 @@ export const orderPageItems = (
   const leftCol: TextItemLike[] = [];
   const rightCol: TextItemLike[] = [];
 
-  // Find highest crossing item Y (typically the running header or section title)
+  // Find topmost crossing items (running header / section title).
+  // In PDF coordinates Y grows upward, so high Y values sit near the top.
   const crossingItems = nonEmpty.filter(
     (it) => it.x < mid - 8 && it.x + Math.max(it.width, 0) > mid + 8
   );
+  const nonCrossingMaxY = nonEmpty
+    .filter((it) => !(it.x < mid - 8 && it.x + Math.max(it.width, 0) > mid + 8))
+    .reduce((max, it) => Math.max(max, it.y), -Infinity);
   const headerCutoffY =
-    crossingItems.length > 0
-      ? Math.min(...crossingItems.map((it) => it.y)) - 2
+    crossingItems.length > 0 && Number.isFinite(nonCrossingMaxY)
+      ? nonCrossingMaxY - 2
+      : crossingItems.length > 0
+      ? Math.max(...crossingItems.map((it) => it.y)) - 24
       : Infinity;
 
   for (const item of nonEmpty) {

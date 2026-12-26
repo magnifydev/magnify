@@ -172,50 +172,69 @@ interface StyleRegistry {
   paletteStyleMap: Map<string, number>;
 }
 
+const readCssVar = (name: string, fallback: string): string => {
+  if (typeof window === 'undefined' || !document.documentElement) {
+    return fallback;
+  }
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  return value || fallback;
+};
+
 const createStyles = (): StyleRegistry => {
   const fontFamily = 'Calibri';
+  const ink = toArgb(readCssVar('--ink', '#000000'));
+  const red = toArgb(readCssVar('--red', '#cb2036'));
+  const redDark = toArgb(readCssVar('--red-dark', '#8d1625'));
+  const surface = toArgb(readCssVar('--surface', '#ffffff'));
+  const surfaceMuted = toArgb(readCssVar('--surface-muted', '#f6f7f9'));
+  const line = toArgb(readCssVar('--line', '#ececec'));
+  const lineStrong = toArgb(readCssVar('--line-strong', '#d6d6d6'));
+  const subtitleInk = 'FF707070';
+
   // Fonts:
-  // 0: body dark (#1F2937)
-  // 1: title bold large (#111827, 16pt)
-  // 2: subtitle muted (#6B7280, 10pt)
-  // 3: year header bold dark (#111827, 12pt)
-  // 4: year credits crimson bold (#A5192B, 10pt)
-  // 5: column/period header bold muted (#4B5563, 9.5pt)
+  // 0: body dark (--ink)
+  // 1: title bold large (--ink, 16pt)
+  // 2: subtitle muted (10pt)
+  // 3: year header bold dark (--ink, 12pt)
+  // 4: year credits crimson bold (--red-dark, 10pt)
+  // 5: column/period header bold dark (--ink, 9.5pt)
   const fonts = [
-    `<font><sz val="10"/><color rgb="FF1F2937"/><name val="${fontFamily}"/></font>`,
-    `<font><b/><sz val="16"/><color rgb="FF111827"/><name val="${fontFamily}"/></font>`,
-    `<font><sz val="10"/><color rgb="FF6B7280"/><name val="${fontFamily}"/></font>`,
-    `<font><b/><sz val="12"/><color rgb="FF111827"/><name val="${fontFamily}"/></font>`,
-    `<font><b/><sz val="10"/><color rgb="FFA5192B"/><name val="${fontFamily}"/></font>`,
-    `<font><b/><sz val="9.5"/><color rgb="FF4B5563"/><name val="${fontFamily}"/></font>`,
+    `<font><sz val="10"/><color rgb="${ink}"/><name val="${fontFamily}"/></font>`,
+    `<font><b/><sz val="16"/><color rgb="${ink}"/><name val="${fontFamily}"/></font>`,
+    `<font><sz val="10"/><color rgb="${subtitleInk}"/><name val="${fontFamily}"/></font>`,
+    `<font><b/><sz val="12"/><color rgb="${ink}"/><name val="${fontFamily}"/></font>`,
+    `<font><b/><sz val="10"/><color rgb="${redDark}"/><name val="${fontFamily}"/></font>`,
+    `<font><b/><sz val="9.5"/><color rgb="${ink}"/><name val="${fontFamily}"/></font>`,
   ];
 
   // Required first two fills in OOXML: none & gray125
-  // 2: pure white (#FFFFFF)
-  // 3: subtle header gray (#F4F5F7)
-  // 4: soft column head (#F9FAFB)
+  // 2: --surface (#FFFFFF)
+  // 3: --surface-muted (#F6F7F9)
+  // 4: --surface-muted (#F6F7F9)
   const fills = [
     '<fill><patternFill patternType="none"/></fill>',
     '<fill><patternFill patternType="gray125"/></fill>',
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>',
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFF4F5F7"/></patternFill></fill>',
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFF9FAFB"/></patternFill></fill>',
+    `<fill><patternFill patternType="solid"><fgColor rgb="${surface}"/></patternFill></fill>`,
+    `<fill><patternFill patternType="solid"><fgColor rgb="${surfaceMuted}"/></patternFill></fill>`,
+    `<fill><patternFill patternType="solid"><fgColor rgb="${surfaceMuted}"/></patternFill></fill>`,
   ];
 
   // Borders:
   // 0: none
-  // 1: title bottom crimson accent border
-  // 2: year header bottom crimson border
-  // 3: column header hairline
-  // 4: empty slot subtle border
-  // 5: notes card border
+  // 1: title bottom crimson accent border (--red)
+  // 2: year header bottom crimson border (--red)
+  // 3: column header hairline (--line / --line-strong)
+  // 4: empty slot subtle border (--line)
+  // 5: notes card border (--line-strong)
   const borders = [
     '<border><left/><right/><top/><bottom/><diagonal/></border>',
-    '<border><left/><right/><top/><bottom style="medium"><color rgb="FFCB2036"/></bottom><diagonal/></border>',
-    '<border><left/><right/><top/><bottom style="thin"><color rgb="FFCB2036"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FFE5E7EB"/></left><right style="thin"><color rgb="FFE5E7EB"/></right><top style="thin"><color rgb="FFE5E7EB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FFECEEF1"/></left><right style="thin"><color rgb="FFECEEF1"/></right><top style="thin"><color rgb="FFECEEF1"/></top><bottom style="thin"><color rgb="FFECEEF1"/></bottom><diagonal/></border>',
-    '<border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border>',
+    `<border><left/><right/><top/><bottom style="medium"><color rgb="${red}"/></bottom><diagonal/></border>`,
+    `<border><left/><right/><top/><bottom style="thin"><color rgb="${red}"/></bottom><diagonal/></border>`,
+    `<border><left style="thin"><color rgb="${line}"/></left><right style="thin"><color rgb="${line}"/></right><top style="thin"><color rgb="${line}"/></top><bottom style="thin"><color rgb="${lineStrong}"/></bottom><diagonal/></border>`,
+    `<border><left style="thin"><color rgb="${line}"/></left><right style="thin"><color rgb="${line}"/></right><top style="thin"><color rgb="${line}"/></top><bottom style="thin"><color rgb="${line}"/></bottom><diagonal/></border>`,
+    `<border><left style="thin"><color rgb="${lineStrong}"/></left><right style="thin"><color rgb="${lineStrong}"/></right><top style="thin"><color rgb="${lineStrong}"/></top><bottom style="thin"><color rgb="${lineStrong}"/></bottom><diagonal/></border>`,
   ];
 
   // cellXfs:
@@ -310,12 +329,11 @@ interface CellSpec {
 }
 
 const buildCourseRuns = (item: PlannedCourse): RichRun[] => {
-  const mode = item.spanPeriods >= 2 ? 'Block' : 'Skinny';
   const palette = getCoursePalette(item.primaryTag);
   return [
     { text: item.coursename, bold: true, size: 10, color: palette.ink },
     {
-      text: `\n${item.courseid} · ${item.credits} cr · ${mode}`,
+      text: `\n${item.courseid} · ${item.credits} cr`,
       bold: false,
       size: 9,
       color: palette.ink,
@@ -325,16 +343,19 @@ const buildCourseRuns = (item: PlannedCourse): RichRun[] => {
 
 export interface BuildPlanXlsxOptions {
   ownerName?: string;
+  grades?: readonly GradeYear[];
 }
 
 /**
- * Generates an .xlsx workbook (Uint8Array) of the 4-year plan with merged cells,
- * department fills, hidden raw gridlines, and landscape print setup.
+ * Generates an .xlsx workbook (Uint8Array) of the 4-year plan (or selected grade years)
+ * with merged cells, department fills, hidden raw gridlines, and landscape print setup.
  */
 export const buildPlanXlsx = (
   plan: FourYearPlan,
   options: BuildPlanXlsxOptions = {}
 ): Uint8Array => {
+  const targetGrades: readonly GradeYear[] =
+    options.grades && options.grades.length > 0 ? options.grades : GRADE_YEARS;
   const styles = createStyles();
   const rowsXml: string[] = [];
   const merges: string[] = [];
@@ -350,10 +371,10 @@ export const buildPlanXlsx = (
           const runsXml = c.richRuns
             .map((run) => {
               const rPr = [
-                run.bold ? '<b/>' : '',
-                run.size ? `<sz val="${run.size}"/>` : '',
-                run.color ? `<color rgb="${toArgb(run.color)}"/>` : '',
                 '<rFont val="Calibri"/>',
+                run.bold ? '<b/>' : '',
+                run.color ? `<color rgb="${toArgb(run.color)}"/>` : '',
+                run.size ? `<sz val="${run.size}"/>` : '',
               ]
                 .filter(Boolean)
                 .join('');
@@ -378,8 +399,14 @@ export const buildPlanXlsx = (
     currentRow += 1;
   };
 
-  const titleText = formatPlanOwnerTitle(options.ownerName);
-  const totalCredits = sumCredits(plan.items);
+  const baseTitle = formatPlanOwnerTitle(options.ownerName);
+  const titleText =
+    targetGrades.length === 1
+      ? `${baseTitle} (${GRADE_LABELS[targetGrades[0]]})`
+      : baseTitle;
+  const totalCredits = sumCredits(
+    plan.items.filter((i) => targetGrades.includes(i.grade))
+  );
   const exportDate = new Date().toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -420,7 +447,7 @@ export const buildPlanXlsx = (
   // Blank spacer
   currentRow += 1;
 
-  for (const grade of GRADE_YEARS as GradeYear[]) {
+  for (const grade of targetGrades) {
     const yearItems = plan.items.filter((i) => i.grade === grade);
     const yearCredits = sumCredits(yearItems);
 

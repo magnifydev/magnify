@@ -6,9 +6,19 @@ import {
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
+const AUTH_HOSTS = new Set([
+  'magnify.web.app',
+  'magnify.firebaseapp.com',
+  'magnifyyyyy.web.app',
+]);
+const authDomain =
+  typeof window !== 'undefined' && AUTH_HOSTS.has(window.location.hostname)
+    ? window.location.hostname
+    : 'magnifyyyyy.firebaseapp.com';
+
 export const firebaseConfig = {
   apiKey: 'AIzaSyDL5M-oQos8ZS499eWgEWElT9YctSeWWiU',
-  authDomain: 'magnifyyyyy.firebaseapp.com',
+  authDomain,
   databaseURL: 'https://magnifyyyyy-default-rtdb.firebaseio.com',
   projectId: 'magnifyyyyy',
   storageBucket: 'magnifyyyyy.firebasestorage.app',

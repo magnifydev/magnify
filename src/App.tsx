@@ -50,6 +50,7 @@ const App: FC = () => {
     tagIdToValue,
     updateAppConfig,
     saveSchoolCalendar,
+    deleteSchoolCalendar,
   } = useAppConfig();
   const {
     courseData,
@@ -66,9 +67,15 @@ const App: FC = () => {
   const {
     plan,
     syncStatus,
+    canUndo,
+    canRedo,
+    undoPlan,
+    redoPlan,
     addCourseToPlan,
     moveCourseInPlan,
     splitCourseInPlan,
+    mergeCourseInPlan,
+    updateCustomCourseDetails,
     removeCourseFromPlan,
     clearGrade,
     setNotes,
@@ -161,9 +168,17 @@ const App: FC = () => {
       pendingHashRef.current = null;
     };
 
+    const safeDecode = (value: string): string => {
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        return value;
+      }
+    };
+
     const alignToHash = (rawHash: string, behavior: ScrollBehavior) => {
       if (!rawHash || rawHash === '#') return;
-      const decoded = decodeURIComponent(rawHash.slice(1));
+      const decoded = safeDecode(rawHash.slice(1));
       setActiveView('courses');
       triggerHighlight(decoded);
       window.requestAnimationFrame(() => scrollToCourseHash(rawHash, behavior));
@@ -203,7 +218,12 @@ const App: FC = () => {
     const hash = pendingHashRef.current;
     if (!hash) return;
     pendingHashRef.current = null;
-    const decoded = decodeURIComponent(hash.slice(1));
+    let decoded = hash.slice(1);
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Keep raw hash string when percent-encoding is malformed
+    }
     setActiveView('courses');
     triggerHighlight(decoded);
     window.requestAnimationFrame(() => scrollToCourseHash(hash, 'auto'));
@@ -275,13 +295,18 @@ const App: FC = () => {
 
   const handleSelectView = useCallback(
     (view: ActiveView) => {
+      if (view === activeView) {
+        scrollToTop();
+        return;
+      }
       if (view !== 'courses') {
         clearHighlightAndHash();
       }
       setActiveView(view);
-      scrollToTop();
+      window.scrollTo(0, 0);
+      window.requestAnimationFrame(() => window.scrollTo(0, 0));
     },
-    [clearHighlightAndHash]
+    [activeView, clearHighlightAndHash]
   );
 
   const handleOpenContact = useCallback(() => setIsContactOpen(true), []);
@@ -348,7 +373,7 @@ const App: FC = () => {
           activeView={activeView}
           authLevel={authLevel}
           onSelectView={handleSelectView}
-          onOpenContact={handleOpenContact}
+          onNotify={showToast}
         />
 
         <main id="main-content" className="app-main" tabIndex={-1}>
@@ -416,9 +441,15 @@ const App: FC = () => {
                 ownerName={user?.displayName || undefined}
                 schoolYear={appConfig.schoolYear}
                 schoolCalendars={appConfig.schoolCalendars}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={undoPlan}
+                onRedo={redoPlan}
                 onAddCourse={addCourseToPlan}
                 onMoveCourse={moveCourseInPlan}
                 onSplitCourse={splitCourseInPlan}
+                onMergeCourse={mergeCourseInPlan}
+                onUpdateCustomCourse={updateCustomCourseDetails}
                 onRemoveCourse={removeCourseFromPlan}
                 onClearGrade={clearGrade}
                 onChangeNotes={setNotes}
@@ -439,6 +470,7 @@ const App: FC = () => {
                 onPublishCatalog={publishCatalog}
                 onUpdateAppConfig={updateAppConfig}
                 onSaveSchoolCalendar={saveSchoolCalendar}
+                onDeleteSchoolCalendar={deleteSchoolCalendar}
                 onListBackups={listBackups}
                 onRestoreBackup={restoreBackup}
                 onNotify={showToast}
@@ -450,6 +482,7 @@ const App: FC = () => {
                 pdfUrl={appConfig.programOfStudiesPDF}
                 tagCount={appConfig.tags.length}
                 onBrowseCourses={() => handleSelectView('courses')}
+                onOpenPlanner={() => handleSelectView('planner')}
                 onOpenContact={handleOpenContact}
               />
             )}

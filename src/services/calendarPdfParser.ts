@@ -63,19 +63,42 @@ export const parseCalendarPdf = async (
       }
     );
     const text = await runWithRetry(async () => {
-      const result = await model.generateContent([
-        CALENDAR_PROMPT,
-        {
-          type: 'inlineData',
-          inlineData: {
-            data: uint8ToBase64(new Uint8Array(buffer)),
-            mimeType: 'application/pdf',
+      if (signal.aborted) throw new Error('Parsing cancelled.');
+      const abortPromise = new Promise<never>((_, reject) => {
+        signal.addEventListener(
+          'abort',
+          () => reject(new Error('Parsing cancelled.')),
+          { once: true }
+        );
+      });
+      const result = await Promise.race([
+        model.generateContent([
+          CALENDAR_PROMPT,
+          {
+            type: 'inlineData',
+            inlineData: {
+              data: uint8ToBase64(new Uint8Array(buffer)),
+              mimeType: 'application/pdf',
+            },
           },
-        },
+        ]),
+        abortPromise,
       ]);
+      if (signal.aborted) throw new Error('Parsing cancelled.');
       return result.response.text();
     }, signal);
-    return normalizeSchoolCalendar(JSON.parse(text));
+    const parsed = normalizeSchoolCalendar(JSON.parse(text));
+    const start = parsed.firstDay.freshman;
+    const end = parsed.quarterEnds[3];
+    if (start && end && start <= end) {
+      const inRange = (d: string) => d >= start && d <= end;
+      return {
+        ...parsed,
+        noSchool: parsed.noSchool.filter(inRange),
+        earlyDismissals: parsed.earlyDismissals.filter(inRange),
+      };
+    }
+    return parsed;
   } catch (error) {
     if (error instanceof SyntaxError) {
       throw new Error('The PDF could not be read. Please try again.');

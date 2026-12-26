@@ -7,7 +7,7 @@ Magnify is a web application for browsing and planning courses from the Linn-Mar
 ## Features
 
 - **Course Catalog**: Instant fuzzy search, department/program tag filtering, course ID sorting, deep-linkable `#COURSEID` URLs, and bundled course previews.
-- **4-Year Planner**: Drag-and-drop schedule builder supporting `Early`, `Flex AM`, `B1–B4` (`P1–P8`), and `Flex PM` across `Q1–Q4` (`S1` and `S2`), `.xlsx` export with merged cells and department colors, `.ics` calendar export with real bell times and days off, Print / PDF export, and Firebase account sync.
+- **4-Year Planner**: Drag-and-drop schedule builder supporting `Early`, `Flex AM`, `B1–B4` (`P1–P8`), and `Flex PM` across `Q1–Q4` (`S1` and `S2`), `.xlsx` export with merged cells and department colors, `.ics` calendar export with real bell times and days off, Image / Print / PDF export, and Firebase account sync.
 - **Embedded PDF Viewer**: View the board-approved Program of Studies PDF directly inside the app.
 - **Catalog Studio (`Manage`)**: Admin workspace for AI-assisted PDF catalog imports with diff review, individual course editing, department tag management, backup snapshots, and email-based admin access.
 

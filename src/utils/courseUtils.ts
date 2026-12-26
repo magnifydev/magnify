@@ -104,10 +104,11 @@ export const buildCourseIndex = (
       .join(' ')
       .toLowerCase();
 
+    const exactIds = extractExactCourseIds(course.courseid);
     entries.push({
       key,
       course,
-      primaryId: ids[0] || course.courseid || key,
+      primaryId: exactIds[0] || ids[0] || course.courseid || key,
       searchDoc: buildSearchDocument(key, course),
       searchText,
       tagSet: new Set(tags),
@@ -163,7 +164,12 @@ export const scrollToCourseHash = (
   behavior: ScrollBehavior = 'smooth'
 ): boolean => {
   if (!rawHash || rawHash === '#') return false;
-  const targetId = decodeURIComponent(rawHash.slice(1));
+  let targetId = rawHash.slice(1);
+  try {
+    targetId = decodeURIComponent(targetId);
+  } catch {
+    return false;
+  }
   if (!targetId) return false;
   const el =
     document.getElementById(targetId) ||
