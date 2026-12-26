@@ -681,13 +681,15 @@ fieldset {
 
 .tag-strip {
   display: flex;
+  flex: 1 1 auto;
   gap: 12px;
+  margin: 0 -4px;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 2px 0;
+  padding: 4px;
   scroll-behavior: smooth;
   scrollbar-width: none;
-  width: 100%;
 }
 
 .tag-strip::-webkit-scrollbar {
@@ -708,13 +710,13 @@ fieldset {
 }
 
 .tag-strip-shell::before {
-  background: linear-gradient(to right, var(--bg) 20%, rgba(255, 255, 255, 0));
-  left: 0;
+  background: linear-gradient(to right, var(--bg) 25%, rgba(255, 255, 255, 0));
+  left: -4px;
 }
 
 .tag-strip-shell::after {
-  background: linear-gradient(to left, var(--bg) 20%, rgba(255, 255, 255, 0));
-  right: 0;
+  background: linear-gradient(to left, var(--bg) 25%, rgba(255, 255, 255, 0));
+  right: -4px;
 }
 
 .tag-strip-shell.fade-left::before,
