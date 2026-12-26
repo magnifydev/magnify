@@ -350,8 +350,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     const nextTags = isNew
       ? [...appConfig.tags, { id, label, value }]
       : appConfig.tags.map((t) =>
-        t.id === editingTagKey ? { id, label, value } : t
-      );
+          t.id === editingTagKey ? { id, label, value } : t
+        );
     const ok = await persistTags(
       nextTags,
       isNew ? `Added tag "${label}"` : `Updated tag "${label}"`
@@ -508,8 +508,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
         nextDiff.added.length > 0
           ? 'added'
           : nextDiff.changed.length > 0
-            ? 'changed'
-            : 'removed';
+          ? 'changed'
+          : 'removed';
       setDiffTab(initialTab);
       setReviewedTabs(new Set([initialTab]));
     } catch (error) {
@@ -646,13 +646,15 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       }
       if (configError) {
         onNotify(
-          `Published ${totalSelectedChanges} update${totalSelectedChanges === 1 ? '' : 's'
+          `Published ${totalSelectedChanges} update${
+            totalSelectedChanges === 1 ? '' : 's'
           }, but could not update catalog settings.`,
           true
         );
       } else {
         onNotify(
-          `Published ${totalSelectedChanges} update${totalSelectedChanges === 1 ? '' : 's'
+          `Published ${totalSelectedChanges} update${
+            totalSelectedChanges === 1 ? '' : 's'
           } (snapshot saved)`
         );
       }
@@ -792,9 +794,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     : 0;
   const etaMs =
     progress &&
-      progress.phase === 'sections' &&
-      progress.avgSectionMs &&
-      remainingSections > 0
+    progress.phase === 'sections' &&
+    progress.avgSectionMs &&
+    remainingSections > 0
       ? Math.max(0, progress.avgSectionMs * remainingSections)
       : undefined;
 
@@ -846,8 +848,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
             {!isParsing && !diff && (
               <div className="admin-stack">
                 <div
-                  className={`pdf-dropzone ${isDragging ? 'is-dragging' : ''} ${selectedFile ? 'has-file' : ''
-                    }`}
+                  className={`pdf-dropzone ${isDragging ? 'is-dragging' : ''} ${
+                    selectedFile ? 'has-file' : ''
+                  }`}
                   onDragOver={(e) => {
                     e.preventDefault();
                     setIsDragging(true);
@@ -955,8 +958,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                     {etaMs !== undefined
                       ? `~${formatDuration(etaMs)} left`
                       : progress.phase === 'sections'
-                        ? 'Estimating time…'
-                        : 'Reading TOC…'}
+                      ? 'Estimating time…'
+                      : 'Reading TOC…'}
                   </span>
                   <span>
                     Courses:{' '}
@@ -1037,18 +1040,21 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
               <div className="diff-view">
                 {(parseWarnings.length > 0 || failedSections.length > 0) && (
                   <div
-                    className={`form-alert ${failedSections.length > 0
-                      ? 'form-alert--error'
-                      : 'form-alert--warn'
-                      }`}
+                    className={`form-alert ${
+                      failedSections.length > 0
+                        ? 'form-alert--error'
+                        : 'form-alert--warn'
+                    }`}
                   >
                     <span className="diff-warn-title">
                       <AlertTriangleIcon />
                       {failedSections.length > 0
-                        ? `${failedSections.length} section${failedSections.length === 1 ? '' : 's'
-                        } failed. Review Removed carefully`
-                        : `${parseWarnings.length} notice${parseWarnings.length === 1 ? '' : 's'
-                        } during parse`}
+                        ? `${failedSections.length} section${
+                            failedSections.length === 1 ? '' : 's'
+                          } failed. Review Removed carefully`
+                        : `${parseWarnings.length} notice${
+                            parseWarnings.length === 1 ? '' : 's'
+                          } during parse`}
                     </span>
                     <ul className="diff-warn-list">
                       {parseWarnings.map((w, i) => (
@@ -1087,8 +1093,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                             {sec.status === 'done'
                               ? `${sec.count} unique`
                               : sec.status === 'error'
-                                ? 'Failed'
-                                : sec.status}
+                              ? 'Failed'
+                              : sec.status}
                           </span>
                         </li>
                       ))}
@@ -1142,8 +1148,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 <div className="diff-tabs">
                   <button
                     type="button"
-                    className={`diff-tab ${diffTab === 'added' ? 'is-active' : ''
-                      }`}
+                    className={`diff-tab ${
+                      diffTab === 'added' ? 'is-active' : ''
+                    }`}
                     onClick={() => handleSelectDiffTab('added')}
                   >
                     Added ({diff.added.length})
@@ -1153,8 +1160,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                   </button>
                   <button
                     type="button"
-                    className={`diff-tab ${diffTab === 'changed' ? 'is-active' : ''
-                      }`}
+                    className={`diff-tab ${
+                      diffTab === 'changed' ? 'is-active' : ''
+                    }`}
                     onClick={() => handleSelectDiffTab('changed')}
                   >
                     Changed ({diff.changed.length})
@@ -1164,8 +1172,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                   </button>
                   <button
                     type="button"
-                    className={`diff-tab ${diffTab === 'removed' ? 'is-active' : ''
-                      }`}
+                    className={`diff-tab ${
+                      diffTab === 'removed' ? 'is-active' : ''
+                    }`}
                     onClick={() => handleSelectDiffTab('removed')}
                   >
                     Removed ({diff.removed.length})
@@ -1482,7 +1491,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
             <div className="manage-toolbar">
               <input
                 type="search"
-                className="field-input diff-search"
+                className="field-input"
                 placeholder="Search courses by name or ID…"
                 value={manageQuery}
                 onChange={(e) => setManageQuery(e.target.value)}
@@ -1665,7 +1674,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 {admins.map((admin) => {
                   const isSelf = Boolean(
                     userEmail &&
-                    admin.email.toLowerCase() === userEmail.toLowerCase()
+                      admin.email.toLowerCase() === userEmail.toLowerCase()
                   );
                   return (
                     <li key={admin.id} className="backup-item">
@@ -1887,7 +1896,7 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 <span
                   className={
                     !isPublishing &&
-                      (!allTabsReviewed || totalSelectedChanges === 0)
+                    (!allTabsReviewed || totalSelectedChanges === 0)
                       ? 'publish-btn-wrap has-tooltip'
                       : 'publish-btn-wrap'
                   }
@@ -1895,8 +1904,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                     !allTabsReviewed
                       ? 'Review Added, Changed, and Removed tabs first'
                       : totalSelectedChanges === 0
-                        ? 'Select at least one change to publish'
-                        : undefined
+                      ? 'Select at least one change to publish'
+                      : undefined
                   }
                 >
                   <button
@@ -1936,8 +1945,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       <ConfirmDialog
         isOpen={confirmDeleteTarget !== null}
         title="Delete Course?"
-        message={`Permanently delete "${confirmDeleteTarget?.name ?? ''
-          }" from the live catalog?`}
+        message={`Permanently delete "${
+          confirmDeleteTarget?.name ?? ''
+        }" from the live catalog?`}
         confirmLabel="Delete"
         isBusy={deletingKey !== null}
         onCancel={() => setConfirmDeleteTarget(null)}
@@ -1966,8 +1976,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       <ConfirmDialog
         isOpen={confirmRemoveAdmin !== null}
         title="Remove Admin?"
-        message={`Revoke admin access for "${confirmRemoveAdmin?.email ?? ''
-          }"?`}
+        message={`Revoke admin access for "${
+          confirmRemoveAdmin?.email ?? ''
+        }"?`}
         confirmLabel="Remove"
         isBusy={removingAdmin}
         onCancel={() => setConfirmRemoveAdmin(null)}
@@ -1979,8 +1990,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
       <ConfirmDialog
         isOpen={confirmRemoveTag !== null}
         title="Remove Tag?"
-        message={`Remove "${confirmRemoveTag?.label ?? ''}" (${confirmRemoveTag?.id ?? ''
-          }) from the tag bar immediately?`}
+        message={`Remove "${confirmRemoveTag?.label ?? ''}" (${
+          confirmRemoveTag?.id ?? ''
+        }) from the tag bar immediately?`}
         confirmLabel="Remove"
         isBusy={savingTags}
         onCancel={() => setConfirmRemoveTag(null)}
@@ -2097,8 +2109,8 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                   {savingTags
                     ? 'Saving…'
                     : editingTagKey === '__new__'
-                      ? 'Add Tag'
-                      : 'Save Tag'}
+                    ? 'Add Tag'
+                    : 'Save Tag'}
                 </span>
               </button>
             </div>
