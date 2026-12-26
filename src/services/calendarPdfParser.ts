@@ -75,7 +75,18 @@ export const parseCalendarPdf = async (
       ]);
       return result.response.text();
     }, signal);
-    return normalizeSchoolCalendar(JSON.parse(text));
+    const parsed = normalizeSchoolCalendar(JSON.parse(text));
+    const start = parsed.firstDay.freshman;
+    const end = parsed.quarterEnds[3];
+    if (start && end && start <= end) {
+      const inRange = (d: string) => d >= start && d <= end;
+      return {
+        ...parsed,
+        noSchool: parsed.noSchool.filter(inRange),
+        earlyDismissals: parsed.earlyDismissals.filter(inRange),
+      };
+    }
+    return parsed;
   } catch (error) {
     if (error instanceof SyntaxError) {
       throw new Error('The PDF could not be read. Please try again.');

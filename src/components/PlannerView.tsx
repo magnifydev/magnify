@@ -1224,7 +1224,6 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             >
               <option value={1}>1 (Skinny)</option>
               <option value={2}>2 (Block)</option>
-              <option value={3}>3 periods</option>
               <option value={4}>4 (SuperBlock)</option>
             </select>
           </label>
@@ -1567,6 +1566,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             onChange={(e) => onChangeNotes(e.target.value)}
           />
         </section>
+
+        <p className="planner-disclaimer no-print">
+          Mockup for planning only. Actual periods depend on the school
+          schedule.
+        </p>
       </div>
 
       {isCalendarExportOpen && (

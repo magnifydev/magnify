@@ -190,7 +190,8 @@ export const useFourYearPlan = (uid?: string | null) => {
         }
         saveTimerRef.current = window.setTimeout(() => {
           saveTimerRef.current = null;
-          set(ref(db, `plans/${targetUid}`), next)
+          const sanitized = JSON.parse(JSON.stringify(next));
+          set(ref(db, `plans/${targetUid}`), sanitized)
             .then(() => {
               if (activeUidRef.current === targetUid) {
                 setSyncStatus('synced');
@@ -235,6 +236,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     setCanRedo(true);
     const restored: FourYearPlan = {
       ...prevSnapshot,
+      notes: planRef.current.notes,
       updatedAt: new Date().toISOString(),
     };
     planRef.current = restored;
@@ -251,6 +253,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     setCanRedo(redoRef.current.length > 0);
     const restored: FourYearPlan = {
       ...nextSnapshot,
+      notes: planRef.current.notes,
       updatedAt: new Date().toISOString(),
     };
     planRef.current = restored;
@@ -265,7 +268,7 @@ export const useFourYearPlan = (uid?: string | null) => {
       course: CourseType,
       grade: GradeYear,
       preferredSlot?: { startQuarter: Quarter; startPeriod: number }
-    ): { ok: boolean; reason?: string } => {
+    ): { ok: boolean; reason?: string; splitCount?: number } => {
       // Handle mixed semester formats (e.g. AP Calc BC: Skinny Sem 1 + Block Sem 2)
       if (isMixedSemesterFormat(course.format) && !preferredSlot) {
         const lowerFmt = (course.format ?? '').toLowerCase();
@@ -434,6 +437,11 @@ export const useFourYearPlan = (uid?: string | null) => {
           }));
           return { ok: true };
         }
+
+        return {
+          ok: false,
+          reason: `No open period fits all required quarters for ${course.coursename} in Grade ${grade}.`,
+        };
       }
 
       let slot = preferredSlot ?? null;
@@ -517,7 +525,7 @@ export const useFourYearPlan = (uid?: string | null) => {
             ...prev,
             items: [...prev.items, ...splitParts],
           }));
-          return { ok: true };
+          return { ok: true, splitCount: splitParts.length };
         }
 
         return {

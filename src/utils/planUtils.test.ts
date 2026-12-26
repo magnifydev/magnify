@@ -561,10 +561,34 @@ describe('planUtils', () => {
       spanPeriods: 2,
     });
 
-    // Southeast corner expands to Q4 and P6 (row index 7) -> clamped to 4 periods tall (SuperBlock P1-P4 or P5-P8)
+    // Southeast corner dragged from P3-P4 to P6 (row index 7):
+    // no aligned 4-period block covers both P3 and P6, so vertical span stays anchored at P3-P4.
     expect(computeResizedSlot(item, 'se', 4, 7)).toEqual({
       startQuarter: 2,
       spanQuarters: 3,
+      startPeriod: 3,
+      spanPeriods: 2,
+    });
+
+    // P2 skinny dragged down to P3 (row index 4):
+    // snapping P2-P3 to P1-P2 would drop P3, so keep P2 skinny.
+    const skinnyP2: PlannedCourse = {
+      ...item,
+      startPeriod: 2,
+      spanPeriods: 1,
+    };
+    expect(computeResizedSlot(skinnyP2, 's', 2, 4)).toEqual({
+      startQuarter: 2,
+      spanQuarters: 2,
+      startPeriod: 2,
+      spanPeriods: 1,
+    });
+
+    // P2 skinny dragged down to P4 (row index 5):
+    // raw span is 3 (disallowed) -> promotes to aligned 4-period SuperBlock P1-P4 covering both P2 and P4.
+    expect(computeResizedSlot(skinnyP2, 's', 2, 5)).toEqual({
+      startQuarter: 2,
+      spanQuarters: 2,
       startPeriod: 1,
       spanPeriods: 4,
     });
@@ -576,5 +600,41 @@ describe('planUtils', () => {
       startPeriod: 3,
       spanPeriods: 2,
     });
+  });
+
+  test('findSplitOpenSlots uses a 3-quarter chunk when Q2-Q4 is open', () => {
+    const existing: PlannedCourse[] = [
+      {
+        id: 'p1-q1',
+        courseKey: 'a',
+        courseid: 'A',
+        coursename: 'A',
+        credits: 2.5,
+        grade: 10,
+        startQuarter: 1,
+        spanQuarters: 1,
+        startPeriod: 1,
+        spanPeriods: 1,
+      },
+      // Fill Q1 on P2-P8 so a 4-quarter skinny must split into 3 + 1
+      ...[2, 3, 4, 5, 6, 7, 8].map((p) => ({
+        id: `p${p}-full`,
+        courseKey: `k${p}`,
+        courseid: `C${p}`,
+        coursename: `C${p}`,
+        credits: 10,
+        grade: 10 as const,
+        startQuarter: 1 as const,
+        spanQuarters: 4 as const,
+        startPeriod: p,
+        spanPeriods: 1 as const,
+      })),
+    ];
+
+    expect(findSplitOpenSlots(existing, 10, 4, 1)).toBeNull();
+    const threeQuarterSlots = findSplitOpenSlots(existing, 10, 3, 1);
+    expect(threeQuarterSlots).toEqual([
+      { startQuarter: 2, spanQuarters: 3, startPeriod: 1 },
+    ]);
   });
 });

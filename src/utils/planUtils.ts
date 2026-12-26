@@ -384,7 +384,7 @@ export const findSplitOpenSlots = (
       startPeriod: number;
     } | null = null;
 
-    for (let trySpan = Math.min(remaining, 2); trySpan >= 1; trySpan--) {
+    for (let trySpan = Math.min(remaining, 3); trySpan >= 1; trySpan--) {
       for (const p of candidates) {
         const effPeriods = isSpecialPeriod(p) ? 1 : spanPeriods;
         for (let q = 1; q <= 4 - trySpan + 1; q++) {
@@ -588,8 +588,11 @@ export const computeResizedSlot = (
         ? PERIOD_COUNT
         : 1;
 
-    let startP = item.startPeriod;
-    let endP = item.startPeriod + item.spanPeriods - 1;
+    const origStartP = item.startPeriod;
+    const origEndP = item.startPeriod + item.spanPeriods - 1;
+    let startP = origStartP;
+    let endP = origEndP;
+    const anchorP = dir.includes('n') ? origEndP : origStartP;
 
     if (dir.includes('n')) {
       startP = Math.min(Math.max(clampedTargetPeriod, 1), endP);
@@ -604,8 +607,20 @@ export const computeResizedSlot = (
       }
     }
 
-    spanPeriods = (endP - startP + 1) as 1 | 2 | 3 | 4;
-    startPeriod = snapStartPeriod(startP, spanPeriods);
+    const rawSpan = endP - startP + 1;
+    // Only Skinny (1), Block (2), and SuperBlock (4) are valid sizes.
+    const nextSpanPeriods: 1 | 2 | 4 = rawSpan <= 1 ? 1 : rawSpan === 2 ? 2 : 4;
+    const snappedStart = snapStartPeriod(startP, nextSpanPeriods);
+    const snappedEnd = snappedStart + nextSpanPeriods - 1;
+    const coversAnchor = snappedStart <= anchorP && snappedEnd >= anchorP;
+    const coversTarget =
+      snappedStart <= clampedTargetPeriod && snappedEnd >= clampedTargetPeriod;
+
+    // Keep the original vertical slot if block snapping would shift away from the anchor or target.
+    if (coversAnchor && coversTarget) {
+      spanPeriods = nextSpanPeriods;
+      startPeriod = snappedStart;
+    }
   }
 
   return {

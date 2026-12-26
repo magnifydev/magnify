@@ -112,12 +112,16 @@ export const findCalendarProblems = (calendar: SchoolCalendar): string[] => {
   if (milestones.some((d) => !isWeekday(d) || daysOff.has(d))) {
     problems.push('First days and quarter ends must be school days.');
   }
-  if (
-    [...noSchool, ...earlyDismissals].some(
-      (d) => d < firstDay.freshman || d > lastDay
-    )
-  ) {
-    problems.push('Days off and early dismissals must be in the school year.');
+  const outOfRange = [...noSchool, ...earlyDismissals].filter(
+    (d) => d < firstDay.freshman || d > lastDay
+  );
+  if (outOfRange.length > 0) {
+    const unique = Array.from(new Set(outOfRange)).sort();
+    problems.push(
+      `Days off and early dismissals must be in the school year (${unique.join(
+        ', '
+      )}).`
+    );
   }
   if (earlyDismissals.some((d) => !isWeekday(d) || daysOff.has(d))) {
     problems.push('Early dismissals must be school days.');
