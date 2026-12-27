@@ -270,8 +270,9 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     null
   );
 
-  // Inline custom class form state (for dual enrollment, external, or non-catalog classes)
+  // Custom class form state (inline in sidebar on desktop, modal dialog on mobile)
   const inspectorDialogRef = useRef<HTMLDialogElement>(null);
+  const customDialogRef = useRef<HTMLDialogElement>(null);
   const customFormRef = useRef<HTMLFormElement>(null);
   const customNameInputRef = useRef<HTMLInputElement>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
@@ -332,7 +333,20 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
   }, [isMobileViewport, selectedItem]);
 
   useEffect(() => {
-    if (!isCustomOpen) return;
+    const dialog = customDialogRef.current;
+    if (!dialog) return;
+    if (isMobileViewport && isCustomOpen) {
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isMobileViewport, isCustomOpen]);
+
+  useEffect(() => {
+    if (!isCustomOpen || isMobileViewport) return;
     const rafId = window.requestAnimationFrame(() => {
       customFormRef.current?.scrollIntoView({
         behavior: 'smooth',
@@ -341,7 +355,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       customNameInputRef.current?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [isCustomOpen, editingCustomId]);
+  }, [isCustomOpen, editingCustomId, isMobileViewport]);
 
   useEffect(() => {
     setCreditsDraft(selectedItem ? String(selectedItem.credits) : '');
@@ -1507,6 +1521,152 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     );
   };
 
+  const renderCustomFormFields = (isModal: boolean) => (
+    <>
+      <label className="field">
+        <span className="field-label">
+          Course Name <span className="field-req">*</span>
+        </span>
+        <input
+          ref={isModal ? undefined : customNameInputRef}
+          type="text"
+          className="field-input"
+          placeholder="e.g. Calculus 3 (Coe College)"
+          value={customName}
+          onChange={(e) => setCustomName(e.target.value)}
+          required
+        />
+      </label>
+
+      <div className="planner-custom-row">
+        <label className="field">
+          <span className="field-label">Course ID</span>
+          <input
+            type="text"
+            className="field-input"
+            placeholder="e.g. MTH255"
+            value={customCode}
+            onChange={(e) => setCustomCode(e.target.value)}
+          />
+        </label>
+
+        <label className="field">
+          <span className="field-label">
+            Credits <span className="field-req">*</span>
+          </span>
+          <input
+            type="number"
+            step="any"
+            min="0"
+            placeholder="e.g. 4"
+            className="field-input"
+            value={customCredits}
+            onChange={(e) => setCustomCredits(e.target.value)}
+            required
+          />
+        </label>
+      </div>
+
+      {!editingCustomId && (
+        <div className="planner-custom-row">
+          <label className="field">
+            <span className="field-label">
+              Length <span className="field-req">*</span>
+            </span>
+            <select
+              className="field-input"
+              value={customLength}
+              onChange={(e) => {
+                setCustomLength(e.target.value);
+                setCustomError(null);
+              }}
+              required
+            >
+              <option value="" disabled>
+                Select
+              </option>
+              <option value="1 Quarter">1 Quarter</option>
+              <option value="1 Semester">1 Semester</option>
+              <option value="2 Semesters">2 Semesters</option>
+            </select>
+          </label>
+
+          <label className="field">
+            <span className="field-label">
+              Format <span className="field-req">*</span>
+            </span>
+            <select
+              className="field-input"
+              value={customFormat}
+              onChange={(e) => {
+                setCustomFormat(e.target.value);
+                setCustomError(null);
+              }}
+              required
+            >
+              <option value="" disabled>
+                Select
+              </option>
+              <option value="Block">Block</option>
+              <option value="Skinny">Skinny</option>
+              <option value="SuperBlock">SuperBlock</option>
+              <option value="Early">Early</option>
+              <option value="Flex">Flex</option>
+            </select>
+          </label>
+        </div>
+      )}
+
+      <label className="field">
+        <span className="field-label">Department Color</span>
+        <select
+          className="field-input"
+          value={customTag}
+          onChange={(e) => setCustomTag(e.target.value)}
+        >
+          <option value="">Default</option>
+          {tags.map((t) => (
+            <option key={t.id} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {customError && (
+        <div className="form-alert form-alert--error" role="alert">
+          <span>{customError}</span>
+        </div>
+      )}
+
+      <div className={isModal ? 'modal-foot' : 'planner-custom-actions'}>
+        <button
+          type="button"
+          className={isModal ? 'btn btn--secondary' : 'btn-ghost-sm'}
+          onClick={() => {
+            setIsCustomOpen(false);
+            setCustomError(null);
+          }}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className={isModal ? 'btn btn--primary' : 'btn-danger-sm'}
+        >
+          {editingCustomId ? (
+            <span>Save Changes</span>
+          ) : (
+            <>
+              <PlusIcon />
+              <span>Add to {targetGradeForAdd}th</span>
+            </>
+          )}
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div
       className={`planner-page ${
@@ -1516,7 +1676,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       {/* Left searchable course picker sidebar (shown in single-year editing views) */}
       {activeTab !== 'all' && (
         <aside className="planner-sidebar no-print" aria-label="Course picker">
-          {!isCustomOpen && (
+          {!(isCustomOpen && !isMobileViewport) && (
             <div className="planner-sidebar-head">
               <div className="planner-search-wrap">
                 <SearchIcon className="planner-search-icon" />
@@ -1565,7 +1725,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
             </div>
           )}
 
-          {isCustomOpen ? (
+          {isCustomOpen && !isMobileViewport ? (
             <form
               ref={customFormRef}
               className="planner-custom-form"
@@ -1587,145 +1747,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   <CloseIcon />
                 </button>
               </div>
-
-              <label className="field">
-                <span className="field-label">
-                  Course Name <span className="field-req">*</span>
-                </span>
-                <input
-                  ref={customNameInputRef}
-                  type="text"
-                  className="field-input"
-                  placeholder="e.g. Calculus 3 (Coe College)"
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  required
-                />
-              </label>
-
-              <div className="planner-custom-row">
-                <label className="field">
-                  <span className="field-label">Course ID</span>
-                  <input
-                    type="text"
-                    className="field-input"
-                    placeholder="e.g. MTH255"
-                    value={customCode}
-                    onChange={(e) => setCustomCode(e.target.value)}
-                  />
-                </label>
-
-                <label className="field">
-                  <span className="field-label">
-                    Credits <span className="field-req">*</span>
-                  </span>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    placeholder="e.g. 4"
-                    className="field-input"
-                    value={customCredits}
-                    onChange={(e) => setCustomCredits(e.target.value)}
-                    required
-                  />
-                </label>
-              </div>
-
-              {!editingCustomId && (
-                <div className="planner-custom-row">
-                  <label className="field">
-                    <span className="field-label">
-                      Length <span className="field-req">*</span>
-                    </span>
-                    <select
-                      className="field-input"
-                      value={customLength}
-                      onChange={(e) => {
-                        setCustomLength(e.target.value);
-                        setCustomError(null);
-                      }}
-                      required
-                    >
-                      <option value="" disabled>
-                        Select
-                      </option>
-                      <option value="1 Quarter">1 Quarter</option>
-                      <option value="1 Semester">1 Semester</option>
-                      <option value="2 Semesters">2 Semesters</option>
-                    </select>
-                  </label>
-
-                  <label className="field">
-                    <span className="field-label">
-                      Format <span className="field-req">*</span>
-                    </span>
-                    <select
-                      className="field-input"
-                      value={customFormat}
-                      onChange={(e) => {
-                        setCustomFormat(e.target.value);
-                        setCustomError(null);
-                      }}
-                      required
-                    >
-                      <option value="" disabled>
-                        Select
-                      </option>
-                      <option value="Block">Block</option>
-                      <option value="Skinny">Skinny</option>
-                      <option value="SuperBlock">SuperBlock</option>
-                      <option value="Early">Early</option>
-                      <option value="Flex">Flex</option>
-                    </select>
-                  </label>
-                </div>
-              )}
-
-              <label className="field">
-                <span className="field-label">Department Color</span>
-                <select
-                  className="field-input"
-                  value={customTag}
-                  onChange={(e) => setCustomTag(e.target.value)}
-                >
-                  <option value="">Default</option>
-                  {tags.map((t) => (
-                    <option key={t.id} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {customError && (
-                <div className="form-alert form-alert--error" role="alert">
-                  <span>{customError}</span>
-                </div>
-              )}
-
-              <div className="planner-custom-actions">
-                <button
-                  type="button"
-                  className="btn-ghost-sm"
-                  onClick={() => {
-                    setIsCustomOpen(false);
-                    setCustomError(null);
-                  }}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-danger-sm">
-                  {editingCustomId ? (
-                    <span>Save Changes</span>
-                  ) : (
-                    <>
-                      <PlusIcon />
-                      <span>Add to {targetGradeForAdd}th</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              {renderCustomFormFields(false)}
             </form>
           ) : (
             <ul className="planner-picker-list">
@@ -1956,6 +1978,46 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           onNotify(`Cleared ${g}th`);
         }}
       />
+
+      <dialog
+        ref={customDialogRef}
+        className="modal-dialog modal-dialog--sm"
+        aria-labelledby="mobile-custom-class-title"
+        onCancel={() => {
+          setIsCustomOpen(false);
+          setCustomError(null);
+        }}
+        onClick={(e) => {
+          if (e.target === customDialogRef.current) {
+            setIsCustomOpen(false);
+            setCustomError(null);
+          }
+        }}
+      >
+        {isMobileViewport && isCustomOpen && (
+          <div className="modal-card">
+            <header className="modal-head">
+              <h2 id="mobile-custom-class-title" className="modal-title">
+                {editingCustomId ? 'Edit Custom Class' : 'Add Custom Class'}
+              </h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => {
+                  setIsCustomOpen(false);
+                  setCustomError(null);
+                }}
+                aria-label="Close custom class dialog"
+              >
+                <CloseIcon />
+              </button>
+            </header>
+            <form className="modal-form" onSubmit={handleAddCustomCourse}>
+              {renderCustomFormFields(true)}
+            </form>
+          </div>
+        )}
+      </dialog>
 
       <dialog
         ref={inspectorDialogRef}

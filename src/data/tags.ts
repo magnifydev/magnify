@@ -20,8 +20,8 @@ export const TAGS: readonly TagDefinition[] = [
   { id: 'IND', label: 'Engineering', value: 'Engineering' },
   { id: 'FAM', label: 'FCS', value: 'Family Consumer Sciences' },
   { id: 'TAG', label: 'TAG', value: 'Talented and Gifted' },
-  { id: 'VEN', label: 'Venture', value: 'Venture' },
   { id: 'PLTW', label: 'PLTW', value: 'PLTW' },
+  { id: 'VEN', label: 'Venture', value: 'Venture' },
   { id: 'KCC', label: 'Kirkwood', value: 'Kirkwood' },
 ];
 
