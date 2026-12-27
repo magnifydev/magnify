@@ -272,6 +272,8 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
 
   // Inline custom class form state (for dual enrollment, external, or non-catalog classes)
   const inspectorDialogRef = useRef<HTMLDialogElement>(null);
+  const customFormRef = useRef<HTMLFormElement>(null);
+  const customNameInputRef = useRef<HTMLInputElement>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(max-width: 767px)').matches
@@ -328,6 +330,18 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       dialog.close();
     }
   }, [isMobileViewport, selectedItem]);
+
+  useEffect(() => {
+    if (!isCustomOpen) return;
+    const rafId = window.requestAnimationFrame(() => {
+      customFormRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+      customNameInputRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isCustomOpen, editingCustomId]);
 
   useEffect(() => {
     setCreditsDraft(selectedItem ? String(selectedItem.credits) : '');
@@ -1553,6 +1567,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
 
           {isCustomOpen ? (
             <form
+              ref={customFormRef}
               className="planner-custom-form"
               onSubmit={handleAddCustomCourse}
             >
@@ -1578,6 +1593,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   Course Name <span className="field-req">*</span>
                 </span>
                 <input
+                  ref={customNameInputRef}
                   type="text"
                   className="field-input"
                   placeholder="e.g. Calculus 3 (Coe College)"

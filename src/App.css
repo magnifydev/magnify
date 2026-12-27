@@ -1562,8 +1562,12 @@ input[type='search']::-webkit-search-decoration {
   color: var(--ink-secondary);
   cursor: pointer;
   display: inline-flex;
+  flex-shrink: 0;
   height: 36px;
   justify-content: center;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
   transition: background-color var(--t-fast), color var(--t-fast);
   width: 36px;
 }

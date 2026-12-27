@@ -90,6 +90,7 @@ export const useFourYearPlan = (uid?: string | null) => {
   const editVersionRef = useRef(0);
   const activeUidRef = useRef<string | null | undefined>(uid);
   const planRef = useRef<FourYearPlan>(plan);
+  const syncStatusRef = useRef<PlanSyncStatus>(syncStatus);
   const historyRef = useRef<FourYearPlan[]>([]);
   const redoRef = useRef<FourYearPlan[]>([]);
   const [canUndo, setCanUndo] = useState(false);
@@ -97,6 +98,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   activeUidRef.current = uid;
   planRef.current = plan;
+  syncStatusRef.current = syncStatus;
 
   // Load local immediately, then do one-time remote fetch when signed in
   useEffect(() => {
@@ -294,6 +296,7 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const commitPlan = useCallback(
     (updater: (prev: FourYearPlan) => FourYearPlan, recordHistory = true) => {
+      if (syncStatusRef.current === 'loading') return;
       editVersionRef.current += 1;
       const prev = planRef.current;
       if (recordHistory) {
@@ -314,6 +317,7 @@ export const useFourYearPlan = (uid?: string | null) => {
   );
 
   const undoPlan = useCallback(() => {
+    if (syncStatusRef.current === 'loading') return false;
     const prevSnapshot = historyRef.current.pop();
     if (!prevSnapshot) return false;
     redoRef.current = [...redoRef.current.slice(-19), planRef.current];
@@ -331,6 +335,7 @@ export const useFourYearPlan = (uid?: string | null) => {
   }, [persistPlan]);
 
   const redoPlan = useCallback(() => {
+    if (syncStatusRef.current === 'loading') return false;
     const nextSnapshot = redoRef.current.pop();
     if (!nextSnapshot) return false;
     historyRef.current = [...historyRef.current.slice(-19), planRef.current];
@@ -354,6 +359,12 @@ export const useFourYearPlan = (uid?: string | null) => {
       grade: GradeYear,
       preferredSlot?: { startQuarter: Quarter; startPeriod: number }
     ): { ok: boolean; reason?: string; splitCount?: number } => {
+      if (syncStatusRef.current === 'loading') {
+        return {
+          ok: false,
+          reason: 'Still loading your saved plan. Please wait a moment.',
+        };
+      }
       const currentItems = planRef.current.items;
       // Handle mixed semester formats (e.g. AP Calc BC: Skinny Sem 1 + Block Sem 2)
       if (isMixedSemesterFormat(course.format) && !preferredSlot) {
@@ -393,13 +404,14 @@ export const useFourYearPlan = (uid?: string | null) => {
           }
         }
 
-        const slot1 = pair
+        const rawSlot1 = pair
           ? { startQuarter: 1 as Quarter, startPeriod: pair.p1 }
           : findFirstOpenSlot(currentItems, grade, 2, sem1Periods);
+        const slot1 = rawSlot1 && rawSlot1.startQuarter === 1 ? rawSlot1 : null;
         if (!slot1) {
           return {
             ok: false,
-            reason: `No open slot for ${course.coursename} in ${grade}th.`,
+            reason: `No open 1st semester slot for ${course.coursename} in ${grade}th.`,
           };
         }
 
@@ -410,7 +422,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           coursename: course.coursename,
           credits: sem1Credits,
           grade,
-          startQuarter: slot1.startQuarter,
+          startQuarter: 1,
           spanQuarters: 2,
           startPeriod: slot1.startPeriod,
           spanPeriods: sem1Periods,
@@ -420,9 +432,10 @@ export const useFourYearPlan = (uid?: string | null) => {
         };
 
         const tempItems = [...currentItems, firstPart];
-        const slot2 = pair
+        const rawSlot2 = pair
           ? { startQuarter: 3 as Quarter, startPeriod: pair.p2 }
           : findFirstOpenSlot(tempItems, grade, 2, sem2Periods);
+        const slot2 = rawSlot2 && rawSlot2.startQuarter === 3 ? rawSlot2 : null;
         if (!slot2) {
           return {
             ok: false,
@@ -439,7 +452,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           coursename: course.coursename,
           credits: sem2Credits,
           grade,
-          startQuarter: slot2.startQuarter,
+          startQuarter: 3,
           spanQuarters: 2,
           startPeriod: slot2.startPeriod,
           spanPeriods: sem2Periods,
@@ -669,6 +682,12 @@ export const useFourYearPlan = (uid?: string | null) => {
         credits?: number;
       }
     ): { ok: boolean; reason?: string } => {
+      if (syncStatusRef.current === 'loading') {
+        return {
+          ok: false,
+          reason: 'Still loading your saved plan. Please wait a moment.',
+        };
+      }
       const currentItems = planRef.current.items;
       const existing = currentItems.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
@@ -736,6 +755,12 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const splitCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
+      if (syncStatusRef.current === 'loading') {
+        return {
+          ok: false,
+          reason: 'Still loading your saved plan. Please wait a moment.',
+        };
+      }
       const existing = planRef.current.items.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
       const split = splitPlannedCourse(existing);
@@ -756,6 +781,12 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const mergeCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
+      if (syncStatusRef.current === 'loading') {
+        return {
+          ok: false,
+          reason: 'Still loading your saved plan. Please wait a moment.',
+        };
+      }
       const currentItems = planRef.current.items;
       const existing = currentItems.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
@@ -804,6 +835,12 @@ export const useFourYearPlan = (uid?: string | null) => {
         primaryTag?: string;
       }
     ): { ok: boolean; reason?: string } => {
+      if (syncStatusRef.current === 'loading') {
+        return {
+          ok: false,
+          reason: 'Still loading your saved plan. Please wait a moment.',
+        };
+      }
       const existing = planRef.current.items.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
       const nextCredits =

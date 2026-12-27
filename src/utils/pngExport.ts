@@ -161,7 +161,8 @@ export const buildPlanPng = async (
 
   const targetGrades: readonly GradeYear[] =
     options.grades && options.grades.length > 0 ? options.grades : GRADE_YEARS;
-  const scale = options.scale ?? 3;
+  // Use 2x for 4-year exports (~14.7M px) to stay under older iOS Safari canvas limits.
+  const scale = options.scale ?? (targetGrades.length === 1 ? 3 : 2);
 
   const bg = readCssVar('--bg', '#ffffff');
   const surface = readCssVar('--surface', '#ffffff');

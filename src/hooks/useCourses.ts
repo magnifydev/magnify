@@ -193,6 +193,42 @@ export const useCourses = () => {
     });
   }, []);
 
+  const loadMergedBackupMeta = useCallback(async () => {
+    const [metaSnap, backupsSnap] = await Promise.all([
+      get(ref(db, 'backupMeta')).catch(() => null),
+      get(ref(db, 'backups')).catch(() => null),
+    ]);
+    const merged: Record<string, Partial<CatalogBackupRecord>> = {};
+    if (metaSnap?.exists()) {
+      Object.assign(
+        merged,
+        metaSnap.val() as Record<string, Partial<CatalogBackupRecord>>
+      );
+    }
+    if (backupsSnap?.exists()) {
+      const allBackups = backupsSnap.val() as Record<
+        string,
+        Partial<CatalogBackupRecord>
+      >;
+      for (const [id, rec] of Object.entries(allBackups)) {
+        if (!merged[id]) {
+          const entry: Omit<CatalogBackupMeta, 'id' | 'isCurrent'> = {
+            createdAt: rec.createdAt ?? '',
+            schoolYear: rec.schoolYear ?? '',
+            courseCount:
+              rec.courseCount ?? Object.keys(rec.courses ?? {}).length,
+            createdBy: rec.createdBy || 'Admin',
+            label: rec.label,
+          };
+          merged[id] = entry;
+          // Backfill lightweight metadata so future reads and pruning stay complete.
+          set(child(ref(db, 'backupMeta'), id), entry).catch(() => {});
+        }
+      }
+    }
+    return merged;
+  }, []);
+
   const createBackup = useCallback(
     async (
       coursesSnapshot: CourseDataType,
@@ -218,35 +254,26 @@ export const useCourses = () => {
         );
       }
 
-      // Prune older backups beyond MAX_BACKUPS_TO_KEEP using lightweight backupMeta
+      // Prune older backups beyond MAX_BACKUPS_TO_KEEP across both backupMeta and legacy backups
       try {
-        const metaSnap = await get(ref(db, 'backupMeta'));
-        const sourceSnap = metaSnap.exists()
-          ? metaSnap
-          : await get(ref(db, 'backups'));
-        if (sourceSnap.exists()) {
-          const all = sourceSnap.val() as Record<
-            string,
-            Partial<CatalogBackupRecord>
-          >;
-          const sortedIds = Object.entries(all)
-            .sort(([, a], [, b]) =>
-              (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
-            )
-            .map(([id]) => id);
-          for (const oldId of sortedIds.slice(MAX_BACKUPS_TO_KEEP)) {
-            await Promise.all([
-              remove(child(ref(db, 'backups'), oldId)),
-              remove(child(ref(db, 'backupMeta'), oldId)).catch(() => {}),
-            ]);
-          }
+        const all = await loadMergedBackupMeta();
+        const sortedIds = Object.entries(all)
+          .sort(([, a], [, b]) =>
+            (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+          )
+          .map(([id]) => id);
+        for (const oldId of sortedIds.slice(MAX_BACKUPS_TO_KEEP)) {
+          await Promise.all([
+            remove(child(ref(db, 'backups'), oldId)),
+            remove(child(ref(db, 'backupMeta'), oldId)).catch(() => {}),
+          ]);
         }
       } catch {
         // Non-fatal if pruning fails
       }
       return pushedRef.key;
     },
-    []
+    [loadMergedBackupMeta]
   );
 
   const publishCatalog = useCallback(
@@ -299,18 +326,13 @@ export const useCourses = () => {
   );
 
   const listBackups = useCallback(async (): Promise<CatalogBackupMeta[]> => {
-    const [metaSnap, activeSnap] = await Promise.all([
-      get(ref(db, 'backupMeta')).catch(() => null),
+    const [raw, activeSnap] = await Promise.all([
+      loadMergedBackupMeta(),
       get(ref(db, 'config/activeBackupId')).catch(() => null),
     ]);
-    const snapshot = metaSnap?.exists()
-      ? metaSnap
-      : await get(ref(db, 'backups'));
-    if (!snapshot.exists()) return [];
     const activeBackupId = activeSnap?.exists()
       ? String(activeSnap.val())
       : null;
-    const raw = snapshot.val() as Record<string, Partial<CatalogBackupRecord>>;
     return Object.entries(raw)
       .map(([id, rec]) => ({
         id,
@@ -322,7 +344,7 @@ export const useCourses = () => {
         isCurrent: id === activeBackupId,
       }))
       .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
-  }, []);
+  }, [loadMergedBackupMeta]);
 
   const restoreBackup = useCallback(
     async (backupId: string): Promise<number> => {

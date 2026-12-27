@@ -29,6 +29,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   CloseIcon,
+  DownloadIcon,
   EditIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -466,6 +467,33 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
     }
     setSelectedFile(file);
   }, []);
+
+  const handleExportJson = useCallback(() => {
+    const sorted: Record<string, Record<string, unknown>> = {};
+    for (const key of Object.keys(currentCourses).sort()) {
+      const course = currentCourses[key];
+      const sortedCourse: Record<string, unknown> = {};
+      for (const field of Object.keys(course).sort()) {
+        const val = course[field as keyof typeof course];
+        if (val !== undefined) sortedCourse[field] = val;
+      }
+      sorted[key] = sortedCourse;
+    }
+    const blob = new Blob([`${JSON.stringify(sorted, null, 2)}\n`], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'coursedata.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onNotify(
+      `Exported ${Object.keys(sorted).length} courses to coursedata.json`
+    );
+  }, [currentCourses, onNotify]);
 
   const handleStartParse = useCallback(async () => {
     if (!selectedFile || isParsing) return;
@@ -1504,6 +1532,15 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                 onChange={(e) => setManageQuery(e.target.value)}
                 aria-label="Search courses to manage"
               />
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={handleExportJson}
+                title="Download courses as coursedata.json"
+              >
+                <DownloadIcon />
+                <span>Export JSON</span>
+              </button>
               <button
                 type="button"
                 className="btn btn--primary"
