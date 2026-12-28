@@ -20,6 +20,18 @@ npm start
 
 Copy `.env.example` to `.env.local` and set `REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY` if testing Firebase App Check locally. For administrative and Firebase setup details, see [HANDOFF.md](./HANDOFF.md).
 
+## Feature Flags & Privacy (FERPA)
+
+Feature flags live in [`src/config/features.ts`](./src/config/features.ts):
+
+- `ENABLE_PLAN_SYNC` (`false` by default): Disables cloud syncing of 4-year plans to Firebase Realtime Database (`plans/$uid`) so no student plan data is stored in the cloud. Plans remain local in `localStorage`.
+  - To re-enable student plan sync, set `ENABLE_PLAN_SYNC = true` in a reviewed PR **and** re-enable non-admin user sign-in / account creation in the Firebase Console (`Authentication` -> `Settings` / `User actions` -> `Enable create (sign-up)`) and verify `plans/$uid` rules in [`database.rules.json`](./database.rules.json) are set to:
+    ```json
+    ".read": "auth != null && auth.uid === $uid",
+    ".write": "auth != null && auth.uid === $uid"
+    ```
+- `ENABLE_PWA_INSTALL` (`true` by default): Controls visibility of the **Install** PWA button in the navigation bar.
+
 ## Contributing
 
 If you would like to help improve this project, please feel free to create a pull request and review our [code of conduct](./CODE_OF_CONDUCT.md) as well as the [contributing](./CONTRIBUTING.md) guidelines.

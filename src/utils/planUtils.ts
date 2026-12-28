@@ -314,20 +314,22 @@ export const findFirstOpenSlot = (
   grade: GradeYear,
   spanQuarters: 1 | 2 | 3 | 4,
   spanPeriods: 1 | 2 | 3 | 4,
-  preferredPeriods?: number[]
+  preferredPeriods?: number[],
+  allowedQuarters?: readonly Quarter[]
 ): { startQuarter: Quarter; startPeriod: number } | null => {
   const candidates = preferredPeriods ?? getValidStartPeriods(spanPeriods);
   // For 2-quarter (1-semester) courses, check full-semester starts (Q1, Q3)
   // across all blocks before falling back to Q2-Q3.
-  const passes: Quarter[][] =
-    spanQuarters === 2
-      ? [[1, 3], [2]]
-      : [
-          Array.from(
-            { length: 4 - spanQuarters + 1 },
-            (_, i) => i + 1
-          ) as Quarter[],
-        ];
+  const passes: (readonly Quarter[])[] = allowedQuarters
+    ? [allowedQuarters]
+    : spanQuarters === 2
+    ? [[1, 3], [2]]
+    : [
+        Array.from(
+          { length: 4 - spanQuarters + 1 },
+          (_, i) => i + 1
+        ) as Quarter[],
+      ];
 
   for (const quarterStarts of passes) {
     for (const p of candidates) {

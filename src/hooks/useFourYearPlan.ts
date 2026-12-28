@@ -1,4 +1,4 @@
-import { db } from '../config';
+import { db, ENABLE_PLAN_SYNC } from '../config';
 import {
   CourseType,
   FourYearPlan,
@@ -76,29 +76,29 @@ const writeLocalPlan = (key: string, plan: FourYearPlan) => {
  *   (no persistent onValue listener, keeping Firebase RTDB Spark connections minimal).
  */
 export const useFourYearPlan = (uid?: string | null) => {
-  const storageKey = uid ? userStorageKey(uid) : GUEST_STORAGE_KEY;
+  const syncUid = ENABLE_PLAN_SYNC ? uid : undefined;
+  const storageKey = syncUid ? userStorageKey(syncUid) : GUEST_STORAGE_KEY;
   const [plan, setPlan] = useState<FourYearPlan>(() =>
     readLocalPlan(storageKey)
   );
   const [syncStatus, setSyncStatus] = useState<PlanSyncStatus>(
-    uid ? 'loading' : 'local'
+    syncUid ? 'loading' : 'local'
   );
   const saveTimerRef = useRef<number | null>(null);
   const pendingSaveRef = useRef<{ uid: string; plan: FourYearPlan } | null>(
     null
   );
   const editVersionRef = useRef(0);
-  const activeUidRef = useRef<string | null | undefined>(uid);
+  const remoteLoadedRef = useRef(false);
+  const activeUidRef = useRef<string | null | undefined>(syncUid);
   const planRef = useRef<FourYearPlan>(plan);
-  const syncStatusRef = useRef<PlanSyncStatus>(syncStatus);
   const historyRef = useRef<FourYearPlan[]>([]);
   const redoRef = useRef<FourYearPlan[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  activeUidRef.current = uid;
+  activeUidRef.current = syncUid;
   planRef.current = plan;
-  syncStatusRef.current = syncStatus;
 
   // Load local immediately, then do one-time remote fetch when signed in
   useEffect(() => {
@@ -115,6 +115,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     }
 
     const loadVersion = editVersionRef.current;
+    remoteLoadedRef.current = false;
     historyRef.current = [];
     redoRef.current = [];
     setCanUndo(false);
@@ -122,7 +123,7 @@ export const useFourYearPlan = (uid?: string | null) => {
     const local = readLocalPlan(storageKey);
     setPlan(local);
 
-    if (!uid) {
+    if (!syncUid) {
       setSyncStatus('local');
       return;
     }
@@ -130,13 +131,19 @@ export const useFourYearPlan = (uid?: string | null) => {
     let cancelled = false;
     setSyncStatus('loading');
 
-    get(ref(db, `plans/${uid}`))
+    const loadTimeoutId = window.setTimeout(() => {
+      if (!cancelled && !remoteLoadedRef.current) {
+        // Offline or unreachable Firebase: unlock status without allowing cloud overwrites
+        setSyncStatus('local');
+      }
+    }, 4000);
+
+    get(ref(db, `plans/${syncUid}`))
       .then((snapshot) => {
+        window.clearTimeout(loadTimeoutId);
         if (cancelled) return;
-        // Skip overwriting if the user already made edits while loading
-        if (editVersionRef.current !== loadVersion) {
-          return;
-        }
+        remoteLoadedRef.current = true;
+        const editedDuringLoad = editVersionRef.current !== loadVersion;
         if (snapshot.exists()) {
           const remote = snapshot.val() as Partial<FourYearPlan>;
           const normalized: FourYearPlan = {
@@ -145,6 +152,36 @@ export const useFourYearPlan = (uid?: string | null) => {
             notes: typeof remote.notes === 'string' ? remote.notes : '',
             items: Array.isArray(remote.items) ? remote.items : [],
           };
+          if (editedDuringLoad) {
+            // Merge non-conflicting edits made while loading into the remote plan
+            const initialIds = new Set(local.items.map((i) => i.id));
+            const addedDuringLoad = planRef.current.items.filter(
+              (i) => !initialIds.has(i.id)
+            );
+            const mergedItems = [...normalized.items];
+            for (const item of addedDuringLoad) {
+              if (!hasSlotConflict(mergedItems, item)) {
+                mergedItems.push(item);
+              }
+            }
+            const merged: FourYearPlan = {
+              updatedAt: new Date().toISOString(),
+              notes: planRef.current.notes || normalized.notes,
+              items: mergedItems,
+            };
+            planRef.current = merged;
+            setPlan(merged);
+            writeLocalPlan(storageKey, merged);
+            setSyncStatus('saving');
+            set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(merged)))
+              .then(() => {
+                if (!cancelled) setSyncStatus('synced');
+              })
+              .catch(() => {
+                if (!cancelled) setSyncStatus('error');
+              });
+            return;
+          }
           // Prefer whichever snapshot is newer if both exist
           if (
             !local.updatedAt ||
@@ -157,7 +194,7 @@ export const useFourYearPlan = (uid?: string | null) => {
           } else {
             // Push newer unsynced local edits to cloud and reflect actual write status
             setSyncStatus('saving');
-            set(ref(db, `plans/${uid}`), JSON.parse(JSON.stringify(local)))
+            set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(local)))
               .then(() => {
                 if (!cancelled) setSyncStatus('synced');
               })
@@ -165,9 +202,19 @@ export const useFourYearPlan = (uid?: string | null) => {
                 if (!cancelled) setSyncStatus('error');
               });
           }
+        } else if (editedDuringLoad) {
+          const current = planRef.current;
+          setSyncStatus('saving');
+          set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(current)))
+            .then(() => {
+              if (!cancelled) setSyncStatus('synced');
+            })
+            .catch(() => {
+              if (!cancelled) setSyncStatus('error');
+            });
         } else if (local.items.length > 0 || local.notes.trim()) {
           // Seed cloud copy on first sign-in with an existing local draft.
-          set(ref(db, `plans/${uid}`), JSON.parse(JSON.stringify(local)))
+          set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(local)))
             .then(() => {
               if (!cancelled) setSyncStatus('synced');
             })
@@ -181,7 +228,7 @@ export const useFourYearPlan = (uid?: string | null) => {
             planRef.current = guest;
             setPlan(guest);
             writeLocalPlan(storageKey, guest);
-            set(ref(db, `plans/${uid}`), JSON.parse(JSON.stringify(guest)))
+            set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(guest)))
               .then(() => {
                 if (typeof window !== 'undefined') {
                   try {
@@ -201,13 +248,15 @@ export const useFourYearPlan = (uid?: string | null) => {
         }
       })
       .catch(() => {
+        window.clearTimeout(loadTimeoutId);
         if (!cancelled) setSyncStatus('error');
       });
 
     return () => {
       cancelled = true;
+      window.clearTimeout(loadTimeoutId);
     };
-  }, [storageKey, uid]);
+  }, [storageKey, syncUid]);
 
   useEffect(() => {
     return () => {
@@ -267,7 +316,9 @@ export const useFourYearPlan = (uid?: string | null) => {
       writeLocalPlan(storageKey, next);
 
       const targetUid = activeUidRef.current;
-      if (targetUid) {
+      // Hold back cloud writes until the initial remote load finishes so offline/early
+      // local edits never overwrite the student's existing cloud plan.
+      if (targetUid && remoteLoadedRef.current) {
         setSyncStatus('saving');
         pendingSaveRef.current = { uid: targetUid, plan: next };
         if (saveTimerRef.current !== null) {
@@ -296,7 +347,6 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const commitPlan = useCallback(
     (updater: (prev: FourYearPlan) => FourYearPlan, recordHistory = true) => {
-      if (syncStatusRef.current === 'loading') return;
       editVersionRef.current += 1;
       const prev = planRef.current;
       if (recordHistory) {
@@ -317,7 +367,6 @@ export const useFourYearPlan = (uid?: string | null) => {
   );
 
   const undoPlan = useCallback(() => {
-    if (syncStatusRef.current === 'loading') return false;
     const prevSnapshot = historyRef.current.pop();
     if (!prevSnapshot) return false;
     redoRef.current = [...redoRef.current.slice(-19), planRef.current];
@@ -335,7 +384,6 @@ export const useFourYearPlan = (uid?: string | null) => {
   }, [persistPlan]);
 
   const redoPlan = useCallback(() => {
-    if (syncStatusRef.current === 'loading') return false;
     const nextSnapshot = redoRef.current.pop();
     if (!nextSnapshot) return false;
     historyRef.current = [...historyRef.current.slice(-19), planRef.current];
@@ -359,12 +407,6 @@ export const useFourYearPlan = (uid?: string | null) => {
       grade: GradeYear,
       preferredSlot?: { startQuarter: Quarter; startPeriod: number }
     ): { ok: boolean; reason?: string; splitCount?: number } => {
-      if (syncStatusRef.current === 'loading') {
-        return {
-          ok: false,
-          reason: 'Still loading your saved plan. Please wait a moment.',
-        };
-      }
       const currentItems = planRef.current.items;
       // Handle mixed semester formats (e.g. AP Calc BC: Skinny Sem 1 + Block Sem 2)
       if (isMixedSemesterFormat(course.format) && !preferredSlot) {
@@ -404,10 +446,11 @@ export const useFourYearPlan = (uid?: string | null) => {
           }
         }
 
-        const rawSlot1 = pair
+        const slot1 = pair
           ? { startQuarter: 1 as Quarter, startPeriod: pair.p1 }
-          : findFirstOpenSlot(currentItems, grade, 2, sem1Periods);
-        const slot1 = rawSlot1 && rawSlot1.startQuarter === 1 ? rawSlot1 : null;
+          : findFirstOpenSlot(currentItems, grade, 2, sem1Periods, undefined, [
+              1,
+            ]);
         if (!slot1) {
           return {
             ok: false,
@@ -432,10 +475,9 @@ export const useFourYearPlan = (uid?: string | null) => {
         };
 
         const tempItems = [...currentItems, firstPart];
-        const rawSlot2 = pair
+        const slot2 = pair
           ? { startQuarter: 3 as Quarter, startPeriod: pair.p2 }
-          : findFirstOpenSlot(tempItems, grade, 2, sem2Periods);
-        const slot2 = rawSlot2 && rawSlot2.startQuarter === 3 ? rawSlot2 : null;
+          : findFirstOpenSlot(tempItems, grade, 2, sem2Periods, undefined, [3]);
         if (!slot2) {
           return {
             ok: false,
@@ -682,12 +724,6 @@ export const useFourYearPlan = (uid?: string | null) => {
         credits?: number;
       }
     ): { ok: boolean; reason?: string } => {
-      if (syncStatusRef.current === 'loading') {
-        return {
-          ok: false,
-          reason: 'Still loading your saved plan. Please wait a moment.',
-        };
-      }
       const currentItems = planRef.current.items;
       const existing = currentItems.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
@@ -755,12 +791,6 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const splitCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
-      if (syncStatusRef.current === 'loading') {
-        return {
-          ok: false,
-          reason: 'Still loading your saved plan. Please wait a moment.',
-        };
-      }
       const existing = planRef.current.items.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
       const split = splitPlannedCourse(existing);
@@ -781,12 +811,6 @@ export const useFourYearPlan = (uid?: string | null) => {
 
   const mergeCourseInPlan = useCallback(
     (itemId: string): { ok: boolean; reason?: string } => {
-      if (syncStatusRef.current === 'loading') {
-        return {
-          ok: false,
-          reason: 'Still loading your saved plan. Please wait a moment.',
-        };
-      }
       const currentItems = planRef.current.items;
       const existing = currentItems.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
@@ -835,12 +859,6 @@ export const useFourYearPlan = (uid?: string | null) => {
         primaryTag?: string;
       }
     ): { ok: boolean; reason?: string } => {
-      if (syncStatusRef.current === 'loading') {
-        return {
-          ok: false,
-          reason: 'Still loading your saved plan. Please wait a moment.',
-        };
-      }
       const existing = planRef.current.items.find((i) => i.id === itemId);
       if (!existing) return { ok: false, reason: 'Course not found.' };
       const nextCredits =

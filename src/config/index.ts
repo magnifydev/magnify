@@ -1,3 +1,4 @@
+export { ENABLE_PLAN_SYNC, ENABLE_PWA_INSTALL } from './features';
 export {
   app,
   auth,

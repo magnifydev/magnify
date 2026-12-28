@@ -1,3 +1,4 @@
+import { ENABLE_PLAN_SYNC } from '../config';
 import { TagDefinition, TAGS } from '../data';
 import { PlanSyncStatus } from '../hooks';
 import {
@@ -1887,7 +1888,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
                   ` · ${formatLastSynced(plan.updatedAt)}`}
               </span>
             </span>
-            {!isSignedIn && (
+            {ENABLE_PLAN_SYNC && !isSignedIn && (
               <button type="button" className="reset-link" onClick={onSignIn}>
                 Sign in to sync across devices
               </button>

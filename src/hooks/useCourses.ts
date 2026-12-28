@@ -1,4 +1,4 @@
-import { db } from '../config';
+import { db, firebaseConfig } from '../config';
 import localCourseData from '../data/coursedata.json';
 import { CourseDataType, CourseType } from '../types';
 import { buildCourseIndex } from '../utils';
@@ -46,30 +46,35 @@ export const useCourses = () => {
   useEffect(() => {
     let unmounted = false;
     let resolvedRemote = false;
+    const controller = new AbortController();
 
     const timeoutId = window.setTimeout(() => {
       if (unmounted || resolvedRemote || hasLocalMutationRef.current) return;
+      controller.abort();
       setUsingFallback(true);
       setCourseData((prev) => prev ?? fallbackCourseData);
     }, 3500);
 
-    get(ref(db, 'courses'))
-      .then((snapshot) => {
+    const baseUrl = firebaseConfig.databaseURL.replace(/\/+$/, '');
+    fetch(`${baseUrl}/courses.json`, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return (await res.json()) as CourseDataType | null;
+      })
+      .then((remote) => {
         if (unmounted) return;
-        if (snapshot.exists()) {
-          const remote = snapshot.val() as CourseDataType;
-          if (
-            remote &&
-            typeof remote === 'object' &&
-            Object.keys(remote).length > 0
-          ) {
-            resolvedRemote = true;
-            if (!hasLocalMutationRef.current) {
-              setUsingFallback(false);
-              setCourseData(remote);
-            }
-            return;
+        if (
+          remote &&
+          typeof remote === 'object' &&
+          !Array.isArray(remote) &&
+          Object.keys(remote).length > 0
+        ) {
+          resolvedRemote = true;
+          if (!hasLocalMutationRef.current) {
+            setUsingFallback(false);
+            setCourseData(remote);
           }
+          return;
         }
         if (!hasLocalMutationRef.current) {
           setUsingFallback(true);
@@ -87,6 +92,7 @@ export const useCourses = () => {
 
     return () => {
       unmounted = true;
+      controller.abort();
       window.clearTimeout(timeoutId);
     };
   }, []);
@@ -194,36 +200,36 @@ export const useCourses = () => {
   }, []);
 
   const loadMergedBackupMeta = useCallback(async () => {
-    const [metaSnap, backupsSnap] = await Promise.all([
-      get(ref(db, 'backupMeta')).catch(() => null),
-      get(ref(db, 'backups')).catch(() => null),
-    ]);
-    const merged: Record<string, Partial<CatalogBackupRecord>> = {};
+    let metaError: unknown = null;
+    const metaSnap = await get(ref(db, 'backupMeta')).catch((err) => {
+      metaError = err;
+      return null;
+    });
     if (metaSnap?.exists()) {
-      Object.assign(
-        merged,
-        metaSnap.val() as Record<string, Partial<CatalogBackupRecord>>
-      );
+      return metaSnap.val() as Record<string, Partial<CatalogBackupRecord>>;
     }
-    if (backupsSnap?.exists()) {
+
+    // Only fetch full /backups (~1.9 MB) when backupMeta is missing/empty (legacy backfill).
+    // Let errors propagate here so the Backups tab displays an error instead of an empty list.
+    const backupsSnap = await get(ref(db, 'backups')).catch((err) => {
+      throw metaError ?? err;
+    });
+    const merged: Record<string, Partial<CatalogBackupRecord>> = {};
+    if (backupsSnap.exists()) {
       const allBackups = backupsSnap.val() as Record<
         string,
         Partial<CatalogBackupRecord>
       >;
       for (const [id, rec] of Object.entries(allBackups)) {
-        if (!merged[id]) {
-          const entry: Omit<CatalogBackupMeta, 'id' | 'isCurrent'> = {
-            createdAt: rec.createdAt ?? '',
-            schoolYear: rec.schoolYear ?? '',
-            courseCount:
-              rec.courseCount ?? Object.keys(rec.courses ?? {}).length,
-            createdBy: rec.createdBy || 'Admin',
-            label: rec.label,
-          };
-          merged[id] = entry;
-          // Backfill lightweight metadata so future reads and pruning stay complete.
-          set(child(ref(db, 'backupMeta'), id), entry).catch(() => {});
-        }
+        const entry: Omit<CatalogBackupMeta, 'id' | 'isCurrent'> = {
+          createdAt: rec.createdAt ?? '',
+          schoolYear: rec.schoolYear ?? '',
+          courseCount: rec.courseCount ?? Object.keys(rec.courses ?? {}).length,
+          createdBy: rec.createdBy || 'Admin',
+          label: rec.label,
+        };
+        merged[id] = entry;
+        set(child(ref(db, 'backupMeta'), id), entry).catch(() => {});
       }
     }
     return merged;
@@ -236,6 +242,8 @@ export const useCourses = () => {
       createdBy: string,
       label?: string
     ) => {
+      // Ensure any pre-existing legacy backups are indexed in backupMeta before adding a new one.
+      const existingMeta = await loadMergedBackupMeta().catch(() => ({}));
       const meta: Omit<CatalogBackupMeta, 'id' | 'isCurrent'> = {
         createdAt: new Date().toISOString(),
         schoolYear,
@@ -254,9 +262,12 @@ export const useCourses = () => {
         );
       }
 
-      // Prune older backups beyond MAX_BACKUPS_TO_KEEP across both backupMeta and legacy backups
+      // Prune older backups beyond MAX_BACKUPS_TO_KEEP
       try {
-        const all = await loadMergedBackupMeta();
+        const all: Record<string, Partial<CatalogBackupRecord>> = {
+          ...existingMeta,
+          ...(pushedRef.key ? { [pushedRef.key]: meta } : {}),
+        };
         const sortedIds = Object.entries(all)
           .sort(([, a], [, b]) =>
             (b.createdAt ?? '').localeCompare(a.createdAt ?? '')

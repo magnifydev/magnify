@@ -31,4 +31,4 @@ jobs:
           SA_FILE="$RUNNER_TEMP/firebase-sa.json"
           printf '%s' "$FIREBASE_SA" > "$SA_FILE"
           trap 'rm -f "$SA_FILE"' EXIT
-          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx -y firebase-tools deploy --only database --project magnifyyyyy --non-interactive
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx -y firebase-tools@14.11.2 deploy --only database --project magnifyyyyy --non-interactive

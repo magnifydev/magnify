@@ -1,3 +1,4 @@
+import { ENABLE_PWA_INSTALL } from '../config';
 import { DownloadIcon } from './Icons';
 import { FC, memo, useEffect, useState } from 'react';
 
@@ -57,7 +58,7 @@ const InstallAppButtonComponent: FC<InstallAppButtonProps> = ({ onNotify }) => {
     };
   }, [onNotify]);
 
-  if (isInstalled || (!deferredPrompt && !isIos)) {
+  if (!ENABLE_PWA_INSTALL || isInstalled || (!deferredPrompt && !isIos)) {
     return null;
   }
 

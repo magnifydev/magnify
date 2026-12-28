@@ -1,4 +1,4 @@
-import { auth, db, provider } from '../config';
+import { auth, db, provider, ENABLE_PLAN_SYNC } from '../config';
 import { encodeAdminEmailKey } from './useAdmins';
 import {
   getAdditionalUserInfo,
@@ -22,6 +22,13 @@ interface UserRecord {
 const parseLevel = (raw: number | string | undefined): number => {
   const num = Number(raw);
   return Number.isFinite(num) ? num : 0;
+};
+
+const getAuthErrorMessage = (code?: string): string => {
+  if (code === 'auth/admin-restricted-operation') {
+    return 'Sign-in is restricted to admins only.';
+  }
+  return 'Authentication failed. Please try again.';
 };
 
 export const useAuth = (
@@ -49,6 +56,10 @@ export const useAuth = (
   useEffect(() => {
     if (!user) return;
     if (!user.email || !user.emailVerified) {
+      if (!ENABLE_PLAN_SYNC) {
+        signOut(auth).catch(() => { });
+        onNotify?.('Sign-in is restricted to admins only.', true);
+      }
       setAuthLevel(0);
       setAuthReady(true);
       return;
@@ -60,12 +71,19 @@ export const useAuth = (
     get(child(ref(db, 'adminEmails'), emailKey))
       .then((snapshot) => {
         if (cancelled) return;
-        if (snapshot.exists()) {
-          const record = snapshot.val() as UserRecord;
-          setAuthLevel(parseLevel(record?.level));
-        } else {
+        const level = snapshot.exists()
+          ? parseLevel((snapshot.val() as UserRecord)?.level)
+          : 0;
+
+        if (!ENABLE_PLAN_SYNC && level === 0) {
+          signOut(auth).catch(() => { });
+          onNotify?.('Sign-in is restricted to admins only.', true);
           setAuthLevel(0);
+          setAuthReady(true);
+          return;
         }
+
+        setAuthLevel(level);
         setAuthReady(true);
       })
       .catch((err) => {
@@ -81,7 +99,7 @@ export const useAuth = (
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, onNotify]);
 
   const syncFreshProfile = useCallback(async (result: UserCredential) => {
     const profile = getAdditionalUserInfo(result)?.profile as
@@ -111,13 +129,15 @@ export const useAuth = (
       .then(async (result) => {
         if (cancelled || !result) return;
         await syncFreshProfile(result);
-        onNotify?.('Signed in');
+        if (ENABLE_PLAN_SYNC) {
+          onNotify?.('Signed in');
+        }
       })
       .catch((error) => {
         if (cancelled) return;
         const code = (error as { code?: string })?.code;
         if (code && code !== 'auth/popup-closed-by-user') {
-          onNotify?.('Authentication failed. Please try again.', true);
+          onNotify?.(getAuthErrorMessage(code), true);
         }
       });
     return () => {
@@ -133,7 +153,9 @@ export const useAuth = (
       } else {
         const result = await signInWithPopup(auth, provider);
         await syncFreshProfile(result);
-        onNotify?.('Signed in');
+        if (ENABLE_PLAN_SYNC) {
+          onNotify?.('Signed in');
+        }
       }
     } catch (error) {
       const code = (error as { code?: string })?.code;
@@ -150,11 +172,13 @@ export const useAuth = (
         try {
           await signInWithRedirect(auth, provider);
           return;
-        } catch {
-          // Fall through to error notification
+        } catch (redirectErr) {
+          const redirectCode = (redirectErr as { code?: string })?.code;
+          onNotify?.(getAuthErrorMessage(redirectCode), true);
+          return;
         }
       }
-      onNotify?.('Authentication failed. Please try again.', true);
+      onNotify?.(getAuthErrorMessage(code), true);
     }
   }, [user, onNotify, syncFreshProfile]);
 
