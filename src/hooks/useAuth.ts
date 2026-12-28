@@ -57,7 +57,7 @@ export const useAuth = (
     if (!user) return;
     if (!user.email || !user.emailVerified) {
       if (!ENABLE_PLAN_SYNC) {
-        signOut(auth).catch(() => { });
+        signOut(auth).catch(() => {});
         onNotify?.('Sign-in is restricted to admins only.', true);
       }
       setAuthLevel(0);
@@ -76,7 +76,7 @@ export const useAuth = (
           : 0;
 
         if (!ENABLE_PLAN_SYNC && level === 0) {
-          signOut(auth).catch(() => { });
+          signOut(auth).catch(() => {});
           onNotify?.('Sign-in is restricted to admins only.', true);
           setAuthLevel(0);
           setAuthReady(true);
