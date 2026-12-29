@@ -62,12 +62,18 @@ const TagBarComponent: FC<TagBarProps> = ({
     };
   }, [updateEdges]);
 
-  const handleWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
+  useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-      el.scrollLeft += event.deltaY;
-    }
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        el.scrollLeft += event.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
   const scrollBy = useCallback((dir: -1 | 1) => {
@@ -100,7 +106,7 @@ const TagBarComponent: FC<TagBarProps> = ({
           <ChevronLeftIcon />
         </button>
 
-        <div ref={scrollerRef} className="tag-strip" onWheel={handleWheel}>
+        <div ref={scrollerRef} className="tag-strip">
           <button
             type="button"
             className={`tag-pill ${activeTags.length === 0 ? 'is-active' : ''}`}

@@ -91,7 +91,7 @@ const buildCourseEvent = (
     `DTSTAMP:${stamp}`,
     `DTSTART;TZID=${TIME_ZONE}:${toLocalDateTime(firstDay, startTime)}`,
     `DTEND;TZID=${TIME_ZONE}:${toLocalDateTime(firstDay, endTime)}`,
-    // UNTIL must be UTC. 04:59:59Z is late evening in Chicago on the last day.
+    // UNTIL must be UTC. 04:59:59Z is 23:59:59 CDT (22:59:59 CST) on the last day.
     `RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=${toIcsDate(
       addDays(lastDay, 1)
     )}T045959Z`,

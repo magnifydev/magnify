@@ -1,6 +1,6 @@
 import { app, getAiModelName } from '../config';
 import { SchoolCalendar } from '../types';
-import { normalizeSchoolCalendar } from '../utils/schoolSchedule';
+import { isDate, normalizeSchoolCalendar } from '../utils/schoolSchedule';
 import { extractErrorMessage, runWithRetry, uint8ToBase64 } from './pdfParser';
 
 // The calendar is a one-page PDF. The cap keeps the whole file under Gemini's inline limit.
@@ -63,19 +63,44 @@ export const parseCalendarPdf = async (
       }
     );
     const text = await runWithRetry(async () => {
-      const result = await model.generateContent([
-        CALENDAR_PROMPT,
-        {
-          type: 'inlineData',
-          inlineData: {
-            data: uint8ToBase64(new Uint8Array(buffer)),
-            mimeType: 'application/pdf',
-          },
-        },
-      ]);
-      return result.response.text();
+      if (signal.aborted) throw new Error('Parsing cancelled.');
+      let onAbort: (() => void) | null = null;
+      const abortPromise = new Promise<never>((_, reject) => {
+        onAbort = () => reject(new Error('Parsing cancelled.'));
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+      try {
+        const result = await Promise.race([
+          model.generateContent([
+            CALENDAR_PROMPT,
+            {
+              type: 'inlineData',
+              inlineData: {
+                data: uint8ToBase64(new Uint8Array(buffer)),
+                mimeType: 'application/pdf',
+              },
+            },
+          ]),
+          abortPromise,
+        ]);
+        if (signal.aborted) throw new Error('Parsing cancelled.');
+        return result.response.text();
+      } finally {
+        if (onAbort) signal.removeEventListener('abort', onAbort);
+      }
     }, signal);
-    return normalizeSchoolCalendar(JSON.parse(text));
+    const parsed = normalizeSchoolCalendar(JSON.parse(text));
+    const start = parsed.firstDay.freshman;
+    const end = parsed.quarterEnds[3];
+    if (isDate(start) && isDate(end) && start <= end) {
+      const inRange = (d: string) => d >= start && d <= end;
+      return {
+        ...parsed,
+        noSchool: parsed.noSchool.filter(inRange),
+        earlyDismissals: parsed.earlyDismissals.filter(inRange),
+      };
+    }
+    return parsed;
   } catch (error) {
     if (error instanceof SyntaxError) {
       throw new Error('The PDF could not be read. Please try again.');

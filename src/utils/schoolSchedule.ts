@@ -9,7 +9,7 @@ export const addDays = (date: string, days: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-const isDate = (value: string): boolean => {
+export const isDate = (value: string): boolean => {
   if (!DATE_RE.test(value)) return false;
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
@@ -35,11 +35,18 @@ export const getSchoolDays = (
   startQuarter: Quarter,
   spanQuarters: number
 ): string[] => {
+  const prevQuarterEnd =
+    startQuarter > 1 ? calendar.quarterEnds[startQuarter - 2] : '';
   const start =
     startQuarter === 1
       ? calendar.firstDay[grade === 9 ? 'freshman' : 'upperclass']
-      : addDays(calendar.quarterEnds[startQuarter - 2], 1);
+      : isDate(prevQuarterEnd)
+      ? addDays(prevQuarterEnd, 1)
+      : '';
   const end = calendar.quarterEnds[startQuarter + spanQuarters - 2];
+  if (!start || !end || !isDate(start) || !isDate(end) || start > end) {
+    return [];
+  }
   const noSchool = new Set(calendar.noSchool);
   return weekdaysBetween(start, end).filter((d) => !noSchool.has(d));
 };
@@ -112,12 +119,16 @@ export const findCalendarProblems = (calendar: SchoolCalendar): string[] => {
   if (milestones.some((d) => !isWeekday(d) || daysOff.has(d))) {
     problems.push('First days and quarter ends must be school days.');
   }
-  if (
-    [...noSchool, ...earlyDismissals].some(
-      (d) => d < firstDay.freshman || d > lastDay
-    )
-  ) {
-    problems.push('Days off and early dismissals must be in the school year.');
+  const outOfRange = [...noSchool, ...earlyDismissals].filter(
+    (d) => d < firstDay.freshman || d > lastDay
+  );
+  if (outOfRange.length > 0) {
+    const unique = Array.from(new Set(outOfRange)).sort();
+    problems.push(
+      `Days off and early dismissals must be in the school year (${unique.join(
+        ', '
+      )}).`
+    );
   }
   if (earlyDismissals.some((d) => !isWeekday(d) || daysOff.has(d))) {
     problems.push('Early dismissals must be school days.');

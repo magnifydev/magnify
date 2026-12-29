@@ -23,8 +23,8 @@ export class ErrorBoundary extends Component<
     };
   }
 
-  public componentDidCatch(_error: Error, _errorInfo: ErrorInfo) {
-    // Handled by fallback UI
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('ErrorBoundary caught an error:', error, errorInfo);
   }
 
   private handleGoHome = () => {

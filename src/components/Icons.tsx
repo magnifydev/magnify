@@ -113,6 +113,13 @@ export const RotateCcwIcon: FC<IconProps> = ({ className }) => (
   </svg>
 );
 
+export const RotateCwIcon: FC<IconProps> = ({ className }) => (
+  <svg {...baseProps} className={className}>
+    <polyline points="23 4 23 10 17 10" />
+    <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
+  </svg>
+);
+
 export const LogInIcon: FC<IconProps> = ({ className }) => (
   <svg {...baseProps} className={className}>
     <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
@@ -292,5 +299,20 @@ export const RefreshCwIcon: FC<IconProps> = ({ className }) => (
     <path d="M3 3v5h5" />
     <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
     <path d="M16 16h5v5" />
+  </svg>
+);
+
+export const ImageIcon: FC<IconProps> = ({ className }) => (
+  <svg {...baseProps} className={className}>
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+    <circle cx="8.5" cy="8.5" r="1.5" />
+    <polyline points="21 15 16 10 5 21" />
+  </svg>
+);
+
+export const CopyIcon: FC<IconProps> = ({ className }) => (
+  <svg {...baseProps} className={className}>
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
   </svg>
 );

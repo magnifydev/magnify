@@ -20,3 +20,15 @@ jobs:
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAGNIFYYYYY }}'
           channelId: live
           projectId: magnifyyyyy
+      - name: Deploy Firebase Realtime Database rules
+        env:
+          FIREBASE_SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MAGNIFYYYYY }}'
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "Missing FIREBASE_SERVICE_ACCOUNT_MAGNIFYYYYY secret; skipping database rules deploy."
+            exit 0
+          fi
+          SA_FILE="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SA" > "$SA_FILE"
+          trap 'rm -f "$SA_FILE"' EXIT
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx -y firebase-tools@14.11.2 deploy --only database --project magnifyyyyy --non-interactive

@@ -177,7 +177,15 @@ export const buildSearchDocument = (
     metaText,
     bodyText,
     bodyTokens: Array.from(new Set(tokenize(`${metaText} ${bodyText}`))),
-    keyText: cleanText(decodeURIComponent(key).replaceAll('-', ' ')),
+    keyText: cleanText(
+      (() => {
+        try {
+          return decodeURIComponent(key);
+        } catch {
+          return key;
+        }
+      })().replaceAll('-', ' ')
+    ),
   };
 };
 
@@ -362,10 +370,18 @@ export const scoreCourseSearch = (
     }
     if (doc.idCompact === cleaned.replace(/\s+/g, '')) bonus += 160;
 
-    // Check multi-word shorthand phrases (e.g. "comp sci", "ap bio")
+    // Check multi-word shorthand phrases (e.g. "comp sci", "ap bio") against title/tags only
     for (const [shorthand, targets] of MULTI_WORD_PHRASES) {
       if (cleaned === shorthand) {
-        const allMatch = targets.every((t) => scoreAliasMatch(doc, t) > 0);
+        const titleOrTags = {
+          ...doc,
+          metaText: '',
+          bodyText: '',
+          bodyTokens: [],
+        };
+        const allMatch = targets.every(
+          (t) => scoreAliasMatch(titleOrTags, t) > 0
+        );
         if (allMatch) {
           return bonus + 160;
         }

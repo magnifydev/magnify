@@ -1,0 +1,4 @@
+# Protect GitHub Actions workflows and Firebase config/rules
+/.github/workflows/ @magnifydev/maintainers
+/database.rules.json @magnifydev/maintainers
+/firebase.json @magnifydev/maintainers

@@ -6,6 +6,7 @@ export { CourseEditorDrawer } from './CourseEditorDrawer';
 export { CourseGrid } from './CourseGrid';
 export { ErrorBoundary } from './ErrorBoundary';
 export { InfoView } from './InfoView';
+export { InstallAppButton } from './InstallAppButton';
 export { Loader } from './Loader';
 export { Nav } from './Nav';
 export type { ActiveView } from './Nav';

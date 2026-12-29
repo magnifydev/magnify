@@ -24,7 +24,9 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
+    "prestart": "node -e \"const fs=require('fs'),s=['mjs','js'].map(e=>'node_modules/pdfjs-dist/build/pdf.worker.min.'+e).find(f=>fs.existsSync(f));if(!s)throw new Error('pdf.worker not found');fs.copyFileSync(s,'public/pdf.worker.min.js')\"",
     "start": "react-scripts start",
+    "prebuild": "node -e \"const fs=require('fs'),s=['mjs','js'].map(e=>'node_modules/pdfjs-dist/build/pdf.worker.min.'+e).find(f=>fs.existsSync(f));if(!s)throw new Error('pdf.worker not found');fs.copyFileSync(s,'public/pdf.worker.min.js')\"",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

@@ -14,6 +14,8 @@ interface CalendarExportDialogProps {
   /** At least one. */
   calendars: SchoolCalendar[];
   defaultGrade: GradeYear;
+  /** When set (single-year view), hides the Grade selector and exports this grade. */
+  lockedGrade?: GradeYear;
   defaultSchoolYear?: string;
   onExport: (grade: GradeYear, calendar: SchoolCalendar) => void;
   onCancel: () => void;
@@ -23,16 +25,19 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
   items,
   calendars,
   defaultGrade,
+  lockedGrade,
   defaultSchoolYear,
   onExport,
   onCancel,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const hasCourses = (grade: GradeYear) => items.some((i) => i.grade === grade);
-  const [grade, setGrade] = useState<GradeYear>(() =>
-    hasCourses(defaultGrade)
-      ? defaultGrade
-      : GRADE_YEARS.find(hasCourses) ?? defaultGrade
+  const [grade, setGrade] = useState<GradeYear>(
+    () =>
+      lockedGrade ??
+      (hasCourses(defaultGrade)
+        ? defaultGrade
+        : GRADE_YEARS.find(hasCourses) ?? defaultGrade)
   );
   const [calendar, setCalendar] = useState<SchoolCalendar>(
     () =>
@@ -49,7 +54,7 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    onExport(grade, calendar);
+    onExport(lockedGrade ?? grade, calendar);
   };
 
   return (
@@ -68,7 +73,9 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
       <div className="modal-card">
         <div className="modal-head">
           <h2 id="calendar-export-title" className="modal-title">
-            Export to calendar
+            {lockedGrade
+              ? `Export ${GRADE_LABELS[lockedGrade]} to calendar`
+              : 'Export to calendar'}
           </h2>
           <button
             type="button"
@@ -84,21 +91,23 @@ const CalendarExportDialogComponent: FC<CalendarExportDialogProps> = ({
           className="modal-form calendar-export-form"
           onSubmit={handleSubmit}
         >
-          <label className="field">
-            <span className="field-label">Grade</span>
-            <select
-              className="field-input"
-              value={grade}
-              onChange={(e) => setGrade(Number(e.target.value) as GradeYear)}
-            >
-              {GRADE_YEARS.map((g) => (
-                <option key={g} value={g} disabled={!hasCourses(g)}>
-                  {GRADE_LABELS[g]}
-                  {hasCourses(g) ? '' : ' (no courses)'}
-                </option>
-              ))}
-            </select>
-          </label>
+          {lockedGrade === undefined && (
+            <label className="field">
+              <span className="field-label">Grade</span>
+              <select
+                className="field-input"
+                value={grade}
+                onChange={(e) => setGrade(Number(e.target.value) as GradeYear)}
+              >
+                {GRADE_YEARS.map((g) => (
+                  <option key={g} value={g} disabled={!hasCourses(g)}>
+                    {GRADE_LABELS[g]}
+                    {hasCourses(g) ? '' : ' (no courses)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="field">
             <span className="field-label">School year</span>

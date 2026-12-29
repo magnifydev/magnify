@@ -11,12 +11,13 @@ describe('InfoView contribute section', () => {
         schoolYear="2027-2028"
         pdfUrl="https://example.com/program.pdf"
         onBrowseCourses={jest.fn()}
+        onOpenPlanner={jest.fn()}
         onOpenContact={jest.fn()}
       />
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Contribute to Magnify' })
+      screen.getByRole('heading', { name: 'Open source' })
     ).toBeInTheDocument();
     const repo = screen.getByRole('link', { name: 'View on GitHub' });
     const guide = screen.getByRole('link', { name: 'Read the guide' });

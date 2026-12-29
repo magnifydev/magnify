@@ -2,6 +2,7 @@ import { links, TAGS } from '../data';
 import { CourseDataType } from '../types';
 import {
   AwardIcon,
+  CalendarIcon,
   DocumentIcon,
   ExternalLinkIcon,
   GitHubIcon,
@@ -17,6 +18,7 @@ interface InfoViewProps {
   pdfUrl: string;
   tagCount?: number;
   onBrowseCourses: () => void;
+  onOpenPlanner: () => void;
   onOpenContact: () => void;
 }
 
@@ -41,6 +43,7 @@ const InfoViewComponent: FC<InfoViewProps> = ({
   pdfUrl,
   tagCount,
   onBrowseCourses,
+  onOpenPlanner,
   onOpenContact,
 }) => {
   const stats = useMemo(() => {
@@ -60,7 +63,7 @@ const InfoViewComponent: FC<InfoViewProps> = ({
           Linn-Mar Magnify
         </h1>
         <p className="info-summary">
-          A fast, searchable catalog for the{' '}
+          A fast, searchable course catalog and four-year planner for the{' '}
           <span className="info-nowrap">{schoolYear} Linn-Mar</span> High School
           Program of Studies.
         </p>
@@ -100,6 +103,14 @@ const InfoViewComponent: FC<InfoViewProps> = ({
             <SearchIcon />
             <span>Browse Courses</span>
           </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={onOpenPlanner}
+          >
+            <CalendarIcon />
+            <span>Open Planner</span>
+          </button>
           <a
             href={pdfUrl}
             target="_blank"
@@ -113,7 +124,7 @@ const InfoViewComponent: FC<InfoViewProps> = ({
         </div>
       </header>
       <section className="info-section">
-        <h2 className="info-section-title">Using the catalog</h2>
+        <h2 className="info-section-title">Features</h2>
         <div className="info-section-body">
           <ul className="info-list">
             <li>
@@ -125,12 +136,31 @@ const InfoViewComponent: FC<InfoViewProps> = ({
               tags and sort alphabetically or by course ID.
             </li>
             <li>
+              <strong>Rich course cards:</strong> View credits, length, grade
+              eligibility, format, prerequisites, subsequent courses, and key
+              considerations. Click to expand full descriptions in place.
+            </li>
+            <li>
               <strong>Direct links:</strong> Copy a shareable link from any
               course card header to jump straight to that class.
             </li>
             <li>
               <strong>Venture strands:</strong> Highlighted red-tinted cards
               bundle their included courses right inside.
+            </li>
+            <li>
+              <strong>Four-year planner:</strong> Map out your high school
+              schedule and track progress toward graduation requirements with
+              live credit totals.
+            </li>
+            <li>
+              <strong>Official PDF access:</strong> Jump directly to the
+              official district Program of Studies PDF from the sidebar anytime.
+            </li>
+            <li>
+              <strong>Built-in management:</strong> Authorized contributors can
+              sign in to edit course details, keep data current, and manage the
+              catalog right inside the app.
             </li>
           </ul>
         </div>
@@ -168,9 +198,9 @@ const InfoViewComponent: FC<InfoViewProps> = ({
           <div className="info-split">
             <div className="info-text">
               <p className="info-copy">
-                Always verify prerequisites, credits, and availability with the
-                official PDF or your school counselor. Notice a mistake or
-                outdated description? Send a quick note.
+                Always verify prerequisites, credits, graduation requirements,
+                and availability with the official PDF or your school counselor.
+                Notice a mistake or outdated description? Send a quick note.
               </p>
             </div>
             <div className="info-actions">
@@ -187,13 +217,13 @@ const InfoViewComponent: FC<InfoViewProps> = ({
         </div>
       </section>
       <section className="info-section">
-        <h2 className="info-section-title">Contribute to Magnify</h2>
+        <h2 className="info-section-title">Open source</h2>
         <div className="info-section-body">
           <div className="info-split">
             <p className="info-copy">
-              Magnify is built with React, TypeScript, and Firebase. Fix course
-              data, report a bug, or build a feature. A maintainer reviews every
-              pull request.
+              Magnify is open source on GitHub and built with React, TypeScript,
+              and Firebase. Anyone can inspect the code, fix course data, report
+              a bug, or contribute a feature.
             </p>
             <div className="info-actions">
               <a

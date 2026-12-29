@@ -1,7 +1,9 @@
 import {
   CalendarIcon,
   ChevronDownIcon,
+  CopyIcon,
   DownloadIcon,
+  ImageIcon,
   PrinterIcon,
 } from './Icons';
 import {
@@ -15,12 +17,16 @@ import {
 } from 'react';
 
 interface ExportMenuProps {
+  onExportPng?: () => void;
+  onCopyPng?: () => void;
   onExportXlsx: () => void;
   onExportCalendar: () => void;
   onPrint: () => void;
 }
 
 const ExportMenuComponent: FC<ExportMenuProps> = ({
+  onExportPng,
+  onCopyPng,
   onExportXlsx,
   onExportCalendar,
   onPrint,
@@ -30,6 +36,12 @@ const ExportMenuComponent: FC<ExportMenuProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const options = [
+    ...(onExportPng
+      ? [{ label: 'Image (.png)', Icon: ImageIcon, onSelect: onExportPng }]
+      : []),
+    ...(onCopyPng
+      ? [{ label: 'Copy Image', Icon: CopyIcon, onSelect: onCopyPng }]
+      : []),
     { label: 'Excel (.xlsx)', Icon: DownloadIcon, onSelect: onExportXlsx },
     {
       label: 'Calendar (.ics)',
@@ -66,7 +78,7 @@ const ExportMenuComponent: FC<ExportMenuProps> = ({
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
     const targets: Record<string, number> = {
       ArrowDown: (current + 1) % items.length,
-      ArrowUp: (current - 1 + items.length) % items.length,
+      ArrowUp: current <= 0 ? items.length - 1 : current - 1,
       Home: 0,
       End: items.length - 1,
     };
