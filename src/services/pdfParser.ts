@@ -533,9 +533,10 @@ const withInferredPrefixTags = (course: CourseType): CourseType => {
 const COURSE_EXTRACTION_INSTRUCTIONS = (defaultTagsHint: string) =>
   `Extract EVERY SINGLE individual course description printed below. Read every course from top to bottom without skipping any. Skip any flowchart fragments, pathway headers, graduation-requirement notes, or repeating footers. ONLY extract courses that have a real course block with a Course # (or Course:), Credits (or Credit Hours), Length, Grade Level, and a Course Description paragraph. Never guess or fill in Credits, Length, or Format if not explicitly printed. Preserve full multi-line course titles completely (for example, if "Advanced Placement (AP)" sits on the line above "Music Theory", keep the full title "Advanced Placement (AP) Music Theory"). Preserve exact wording and spelling from the PDF for course names, course IDs, credits, length, format, grade levels, prerequisites, corequisites, subsequent courses, fees, considerations (including phase-out notes), bundled courses text (only populate the "courses" field for Venture/bundled strands that explicitly list "Courses:"), and full descriptions. Assign tags strictly from: ${ALLOWED_TAGS.join(
     ', '
-  )}.${defaultTagsHint
-    ? ` Default department tag(s) for this section: ${defaultTagsHint}.`
-    : ''
+  )}.${
+    defaultTagsHint
+      ? ` Default department tag(s) for this section: ${defaultTagsHint}.`
+      : ''
   } For the main department tag, trust ONLY the course ID prefix / PDF department section (e.g. AGR = Agriculture, SCI = Science, BUS = Business)—do NOT add extra department tags like "Science" or "Business" just because those words appear in a course title (for example, "Aquaculture Science" AGR225 is Agriculture only, NOT Science). Only add secondary tags when explicitly indicated: "Advanced Placement" for AP courses, "Venture" for Venture strands, "PLTW" for PLTW courses, and "Kirkwood" for Kirkwood/KCC dual-credit courses. Preserve explicitly printed values (including "None") for optional fields; return an empty string only when a field is absent.`;
 
 /**
@@ -909,7 +910,8 @@ export const parseProgramOfStudiesPdf = async (
                 requestPace.lastStartedAt = Date.now();
                 const firstHalf = await parseTextBatch(
                   firstPages,
-                  `Pages ${firstPages[0].pageNumber}–${firstPages[firstPages.length - 1].pageNumber
+                  `Pages ${firstPages[0].pageNumber}–${
+                    firstPages[firstPages.length - 1].pageNumber
                   }`
                 );
                 const waitSecond =
@@ -919,7 +921,8 @@ export const parseProgramOfStudiesPdf = async (
                 requestPace.lastStartedAt = Date.now();
                 const secondHalf = await parseTextBatch(
                   secondPages,
-                  `Pages ${secondPages[0].pageNumber}–${secondPages[secondPages.length - 1].pageNumber
+                  `Pages ${secondPages[0].pageNumber}–${
+                    secondPages[secondPages.length - 1].pageNumber
                   }`
                 );
                 return [...firstHalf, ...secondHalf];
@@ -962,8 +965,9 @@ export const parseProgramOfStudiesPdf = async (
               phase: 'sections',
               currentIndex: i + 1,
               totalSections: batches.length,
-              currentSection: `Recovering ${missingIds.length} missed course${missingIds.length === 1 ? '' : 's'
-                } in ${batch.label}…`,
+              currentSection: `Recovering ${missingIds.length} missed course${
+                missingIds.length === 1 ? '' : 's'
+              } in ${batch.label}…`,
               coursesFound: Object.keys(parsedCourses).length,
               inFlightCourses: 0,
               inFlightChars: 0,
@@ -1010,7 +1014,8 @@ export const parseProgramOfStudiesPdf = async (
             const stillMissing = expectedIds.filter((id) => !afterIds.has(id));
             if (stillMissing.length > 0) {
               warnings.push(
-                `May have missed course ID(s) in ${batch.label
+                `May have missed course ID(s) in ${
+                  batch.label
                 }: ${stillMissing.join(', ')}`
               );
             }
@@ -1062,7 +1067,7 @@ export const parseProgramOfStudiesPdf = async (
       if (totalFound === 0) {
         throw new Error(
           warnings[0] ||
-          'No courses could be extracted from the PDF text. Please check the file and try again.'
+            'No courses could be extracted from the PDF text. Please check the file and try again.'
         );
       }
 
@@ -1293,12 +1298,14 @@ export const parseProgramOfStudiesPdf = async (
                   courseModel,
                   [
                     sectionPart,
-                    `Extract EVERY SINGLE individual course description printed in this attached PDF excerpt (pages ${startPage}–${endPage} of the Linn-Mar High School Program of Studies, section: "${section.name
+                    `Extract EVERY SINGLE individual course description printed in this attached PDF excerpt (pages ${startPage}–${endPage} of the Linn-Mar High School Program of Studies, section: "${
+                      section.name
                     }"). Do NOT skip any course on any page — read both left and right columns from top to bottom. COMPLETELY SKIP flowchart pages, pathway diagrams, graduation-requirement tables, and course grids (even if boxes show course names, course numbers, or "PR:"). ONLY extract courses that have a full printed block with Course #, Grade Level, Credits, Length, and a Course Description paragraph. Never guess or fill in Credits, Length, or Format if not explicitly printed. Preserve exact wording and spelling from the PDF for course names, course IDs, credits, length, format, grade levels, prerequisites, corequisites, subsequent courses, fees, considerations (including phase-out notes), bundled courses text (only populate the "courses" field for Venture/bundled strands that explicitly list "Courses:"), and full descriptions. Assign tags strictly from: ${ALLOWED_TAGS.join(
                       ', '
-                    )}.${defaultTagsHint
-                      ? ` Default department tag(s) for this section: ${defaultTagsHint}.`
-                      : ''
+                    )}.${
+                      defaultTagsHint
+                        ? ` Default department tag(s) for this section: ${defaultTagsHint}.`
+                        : ''
                     } Also include "Advanced Placement" for AP courses, "Venture" for Venture strands, "PLTW" for PLTW courses, and "Kirkwood" for Kirkwood/KCC courses. Preserve explicitly printed values (including "None") for optional fields; return an empty string only when a field is absent from the PDF.`,
                   ],
                   signal
@@ -1405,7 +1412,7 @@ export const parseProgramOfStudiesPdf = async (
     if (totalFound === 0) {
       throw new Error(
         warnings[0] ||
-        'No courses could be extracted from the PDF. Please check the file and Firebase AI Logic configuration.'
+          'No courses could be extracted from the PDF. Please check the file and Firebase AI Logic configuration.'
       );
     }
 
