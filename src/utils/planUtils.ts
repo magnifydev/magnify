@@ -151,7 +151,7 @@ const extractQuarterNumbers = (text: string): number[] => {
   // Remove semester ordinal phrases (e.g. "2nd semester", "1st or 2nd semester")
   // so they are never mistaken for quarter numbers.
   const withoutSemesters = text.replace(
-    /\b(?:(?:[1-4](?:st|nd|rd|th)|first|second|third|fourth)(?:\s*(?:or|and|,|&)\s*)?)+\s*semesters?\b/gi,
+    /\b(?:(?:[1-4](?:st|nd|rd|th)|first|second|third|fourth)(?:\s*(?:or|and|,|&|\/)\s*)?)+\s*semesters?\b/gi,
     ' '
   );
   const found = new Set<number>();

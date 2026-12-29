@@ -5,9 +5,6 @@ import {
   GRADE_YEARS,
   GradeYear,
   isSpecialPeriod,
-  PERIOD_EARLY,
-  PERIOD_FLEX_AM,
-  PERIOD_FLEX_PM,
   PLANNER_ROWS,
   PlannedCourse,
   QUARTERS,
@@ -59,7 +56,18 @@ const wrapText = (
   maxLines: number
 ): string[] => {
   const words = text.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
+  if (words.length === 0 || maxLines <= 0) return [];
+  if (maxLines === 1) {
+    let single = words.join(' ');
+    if (ctx.measureText(single).width <= maxWidth) return [single];
+    while (
+      single.length > 1 &&
+      ctx.measureText(`${single}…`).width > maxWidth
+    ) {
+      single = single.slice(0, -1).trimEnd();
+    }
+    return [`${single}…`];
+  }
   const lines: string[] = [];
   let current = words[0];
 
@@ -351,14 +359,6 @@ export const buildPlanPng = async (
       const isSpecial = isSpecialPeriod(rowDef.period);
 
       if (isSpecial) {
-        const label =
-          rowDef.period === PERIOD_EARLY
-            ? 'Early'
-            : rowDef.period === PERIOD_FLEX_AM
-            ? 'Flex AM'
-            : rowDef.period === PERIOD_FLEX_PM
-            ? 'Flex PM'
-            : rowDef.label;
         const specialW = blockColW + gap + periodColW;
         roundRect(ctx, gridX, ry, specialW, rowH, 10);
         ctx.fillStyle = 'rgba(203, 32, 54, 0.06)';
@@ -369,10 +369,10 @@ export const buildPlanPng = async (
         ctx.font = `700 10.9px ${fontFamily}`;
         ctx.fillStyle = redDark;
         ctx.textAlign = 'center';
-        ctx.fillText(label, gridX + specialW / 2, ry + rowH / 2 + 0.5);
+        ctx.fillText(rowDef.label, gridX + specialW / 2, ry + rowH / 2 + 0.5);
       } else {
         // Draw Block label on the odd period of each pair (P1, P3, P5, P7)
-        if (rowDef.period % 2 === 1) {
+        if (rowDef.block) {
           const bH = rowH * 2 + gap;
           roundRect(ctx, gridX, ry, blockColW, bH, 10);
           ctx.fillStyle = surfaceMuted;
@@ -384,7 +384,7 @@ export const buildPlanPng = async (
           ctx.fillStyle = inkSecondary;
           ctx.textAlign = 'center';
           ctx.fillText(
-            `B${Math.ceil(rowDef.period / 2)}`,
+            `B${rowDef.block}`,
             gridX + blockColW / 2,
             ry + bH / 2 + 0.5
           );
@@ -400,11 +400,7 @@ export const buildPlanPng = async (
         ctx.font = `700 11.5px ${fontFamily}`;
         ctx.fillStyle = inkTertiary;
         ctx.textAlign = 'center';
-        ctx.fillText(
-          `P${rowDef.period}`,
-          px + periodColW / 2,
-          ry + rowH / 2 + 0.5
-        );
+        ctx.fillText(rowDef.label, px + periodColW / 2, ry + rowH / 2 + 0.5);
       }
       ctx.textAlign = 'left';
 

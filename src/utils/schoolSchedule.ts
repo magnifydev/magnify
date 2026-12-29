@@ -9,7 +9,7 @@ export const addDays = (date: string, days: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-const isDate = (value: string): boolean => {
+export const isDate = (value: string): boolean => {
   if (!DATE_RE.test(value)) return false;
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
@@ -35,11 +35,13 @@ export const getSchoolDays = (
   startQuarter: Quarter,
   spanQuarters: number
 ): string[] => {
+  const prevQuarterEnd =
+    startQuarter > 1 ? calendar.quarterEnds[startQuarter - 2] : '';
   const start =
     startQuarter === 1
       ? calendar.firstDay[grade === 9 ? 'freshman' : 'upperclass']
-      : calendar.quarterEnds[startQuarter - 2]
-      ? addDays(calendar.quarterEnds[startQuarter - 2], 1)
+      : isDate(prevQuarterEnd)
+      ? addDays(prevQuarterEnd, 1)
       : '';
   const end = calendar.quarterEnds[startQuarter + spanQuarters - 2];
   if (!start || !end || !isDate(start) || !isDate(end) || start > end) {

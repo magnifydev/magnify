@@ -117,7 +117,9 @@ const LIVE_STATUS_LABELS: Record<ParseProgress['liveStatus'], string> = {
 const formatDateTime = (iso?: string): string => {
   if (!iso) return 'Unknown date';
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    return date.toLocaleString(undefined, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -1647,19 +1649,9 @@ const UpdateCatalogDrawerComponent: FC<UpdateCatalogDrawerProps> = ({
                       </div>
                       <span className="field-hint">
                         {b.schoolYear}
-                        {(() => {
-                          if (!b.createdAt) return null;
-                          const date = new Date(b.createdAt);
-                          if (Number.isNaN(date.getTime())) return null;
-                          return ` · ${date.toLocaleString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}`;
-                        })()}{' '}
-                        · {b.courseCount} courses · {b.createdBy}
+                        {b.createdAt ? ` · ${formatDateTime(b.createdAt)}` : ''}
+                        {' · '}
+                        {b.courseCount} courses · {b.createdBy}
                       </span>
                     </div>
                     {!b.isCurrent && (

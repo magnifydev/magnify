@@ -42,6 +42,14 @@ import {
   useState,
 } from 'react';
 
+const safeDecodeURIComponent = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
 const App: FC = () => {
   const { toast, showToast, dismissToast } = useToast();
   const { user, authLevel, authReady, toggleSignIn } = useAuth(showToast);
@@ -168,17 +176,9 @@ const App: FC = () => {
       pendingHashRef.current = null;
     };
 
-    const safeDecode = (value: string): string => {
-      try {
-        return decodeURIComponent(value);
-      } catch {
-        return value;
-      }
-    };
-
     const alignToHash = (rawHash: string, behavior: ScrollBehavior) => {
       if (!rawHash || rawHash === '#') return;
-      const decoded = safeDecode(rawHash.slice(1));
+      const decoded = safeDecodeURIComponent(rawHash.slice(1));
       setActiveView('courses');
       triggerHighlight(decoded);
       window.requestAnimationFrame(() => scrollToCourseHash(rawHash, behavior));
@@ -218,12 +218,7 @@ const App: FC = () => {
     const hash = pendingHashRef.current;
     if (!hash) return;
     pendingHashRef.current = null;
-    let decoded = hash.slice(1);
-    try {
-      decoded = decodeURIComponent(decoded);
-    } catch {
-      // Keep raw hash string when percent-encoding is malformed
-    }
+    const decoded = safeDecodeURIComponent(hash.slice(1));
     setActiveView('courses');
     triggerHighlight(decoded);
     window.requestAnimationFrame(() => scrollToCourseHash(hash, 'auto'));

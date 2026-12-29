@@ -172,7 +172,7 @@ const NavComponent: FC<NavProps> = ({
           else onSelectView('courses');
         }}
         aria-label={isCollapsed ? 'Expand navigation' : 'Linn-Mar Magnify home'}
-        aria-expanded={!isCollapsed}
+        aria-expanded={isCollapsed ? false : undefined}
         title={isCollapsed ? 'Expand navigation' : 'Linn-Mar Magnify'}
       >
         <img

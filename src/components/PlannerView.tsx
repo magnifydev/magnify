@@ -59,6 +59,19 @@ import {
 
 type PlannerTab = GradeYear | 'all';
 
+const CUSTOM_LENGTH_OPTIONS = [
+  '1 Quarter',
+  '1 Semester',
+  '2 Semesters',
+] as const;
+const CUSTOM_FORMAT_OPTIONS = [
+  'Block',
+  'Skinny',
+  'SuperBlock',
+  'Early',
+  'Flex',
+] as const;
+
 interface PlannerViewProps {
   entries: IndexedCourse[];
   tags?: readonly TagDefinition[];
@@ -541,6 +554,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       if (editingCustomId && onUpdateCustomCourse) {
         const parsedCredits = Number(credits);
         if (!credits || !Number.isFinite(parsedCredits) || parsedCredits < 0) {
+          setCustomError('Enter a valid credit amount.');
           return;
         }
         const res = onUpdateCustomCourse(editingCustomId, {
@@ -719,26 +733,28 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           item.id
         );
         const valid = !conflict;
+        const nextPreview = {
+          grade: item.grade,
+          startQuarter: next.startQuarter,
+          startPeriod: next.startPeriod,
+          spanQuarters: next.spanQuarters,
+          spanPeriods: effSpanPeriods,
+          valid,
+        };
+        dropPreviewRef.current = nextPreview;
         setDropPreview((prev) => {
           if (
             prev &&
-            prev.grade === item.grade &&
-            prev.startQuarter === next.startQuarter &&
-            prev.startPeriod === next.startPeriod &&
-            prev.spanQuarters === next.spanQuarters &&
-            prev.spanPeriods === effSpanPeriods &&
-            prev.valid === valid
+            prev.grade === nextPreview.grade &&
+            prev.startQuarter === nextPreview.startQuarter &&
+            prev.startPeriod === nextPreview.startPeriod &&
+            prev.spanQuarters === nextPreview.spanQuarters &&
+            prev.spanPeriods === nextPreview.spanPeriods &&
+            prev.valid === nextPreview.valid
           ) {
             return prev;
           }
-          return {
-            grade: item.grade,
-            startQuarter: next.startQuarter,
-            startPeriod: next.startPeriod,
-            spanQuarters: next.spanQuarters,
-            spanPeriods: effSpanPeriods,
-            valid,
-          };
+          return nextPreview;
         });
       };
 
@@ -756,6 +772,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         document.body.style.cursor = prevCursor;
         document.body.style.userSelect = prevUserSelect;
         setResizingId(null);
+        dropPreviewRef.current = null;
         setDropPreview(null);
       };
       activeResizeCleanupRef.current = cleanup;
@@ -817,10 +834,14 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
 
   const handleDropOnCell = useCallback(
     (grade: GradeYear, startQuarter: Quarter, startPeriod: number) => {
+      const currentPreview = dropPreviewRef.current;
       const sameGradePreview =
-        dropPreview && dropPreview.grade === grade ? dropPreview : null;
+        currentPreview && currentPreview.grade === grade
+          ? currentPreview
+          : null;
       const targetQuarter = sameGradePreview?.startQuarter ?? startQuarter;
       const targetPeriod = sameGradePreview?.startPeriod ?? startPeriod;
+      dropPreviewRef.current = null;
       setDropPreview(null);
       if (!draggingId) return;
       const result = onMoveCourse(draggingId, {
@@ -833,7 +854,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         onNotify(result.reason || 'Could not move course there.', true);
       }
     },
-    [draggingId, dropPreview, onMoveCourse, onNotify]
+    [draggingId, onMoveCourse, onNotify]
   );
 
   const handleDragOverCell = useCallback(
@@ -858,30 +879,32 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
         },
         draggingId
       );
+      const nextPreview = {
+        grade,
+        startQuarter: clampedQuarter,
+        startPeriod: snappedPeriod,
+        spanQuarters: dragged.spanQuarters,
+        spanPeriods: effectiveSpanPeriods,
+        valid,
+      };
+      dropPreviewRef.current = nextPreview;
       setDropPreview((prev) => {
         if (
           prev &&
-          prev.grade === grade &&
-          prev.startQuarter === clampedQuarter &&
-          prev.startPeriod === snappedPeriod &&
-          prev.valid === valid
+          prev.grade === nextPreview.grade &&
+          prev.startQuarter === nextPreview.startQuarter &&
+          prev.startPeriod === nextPreview.startPeriod &&
+          prev.valid === nextPreview.valid
         ) {
           return prev;
         }
-        return {
-          grade,
-          startQuarter: clampedQuarter,
-          startPeriod: snappedPeriod,
-          spanQuarters: dragged.spanQuarters,
-          spanPeriods: effectiveSpanPeriods,
-          valid,
-        };
+        return nextPreview;
       });
     },
     [draggingId, plan.items]
   );
 
-  const handleExportPng = useCallback(async () => {
+  const getExportTargetItems = useCallback(() => {
     const targetItems =
       activeTab === 'all'
         ? plan.items
@@ -893,8 +916,13 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           : `Add some courses to ${activeTab}th first before exporting.`,
         true
       );
-      return;
+      return null;
     }
+    return targetItems;
+  }, [activeTab, onNotify, plan.items]);
+
+  const handleExportPng = useCallback(async () => {
+    if (!getExportTargetItems()) return;
     try {
       const blob = await buildPlanPng(
         plan,
@@ -909,22 +937,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     } catch {
       onNotify('Could not export image. Please try again.', true);
     }
-  }, [activeTab, onNotify, ownerName, plan]);
+  }, [activeTab, getExportTargetItems, onNotify, ownerName, plan]);
 
   const handleCopyPng = useCallback(async () => {
-    const targetItems =
-      activeTab === 'all'
-        ? plan.items
-        : plan.items.filter((i) => i.grade === activeTab);
-    if (targetItems.length === 0) {
-      onNotify(
-        activeTab === 'all'
-          ? 'Add some courses first before exporting.'
-          : `Add some courses to ${activeTab}th first before exporting.`,
-        true
-      );
-      return;
-    }
+    if (!getExportTargetItems()) return;
     const ClipboardItemCtor = (
       window as Window & {
         ClipboardItem?: typeof ClipboardItem;
@@ -954,22 +970,10 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
     } catch {
       onNotify('Could not copy image. Try Image (.png) instead.', true);
     }
-  }, [activeTab, onNotify, ownerName, plan]);
+  }, [activeTab, getExportTargetItems, onNotify, ownerName, plan]);
 
   const handleExportXlsx = useCallback(() => {
-    const targetItems =
-      activeTab === 'all'
-        ? plan.items
-        : plan.items.filter((i) => i.grade === activeTab);
-    if (targetItems.length === 0) {
-      onNotify(
-        activeTab === 'all'
-          ? 'Add some courses first before exporting.'
-          : `Add some courses to ${activeTab}th first before exporting.`,
-        true
-      );
-      return;
-    }
+    if (!getExportTargetItems()) return;
     const bytes = buildPlanXlsx(
       plan,
       activeTab === 'all' ? { ownerName } : { ownerName, grades: [activeTab] }
@@ -984,28 +988,16 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
     onNotify(`Exported ${fileName}`);
-  }, [activeTab, onNotify, ownerName, plan]);
+  }, [activeTab, getExportTargetItems, onNotify, ownerName, plan]);
 
   const handleOpenCalendarExport = useCallback(() => {
-    const targetItems =
-      activeTab === 'all'
-        ? plan.items
-        : plan.items.filter((i) => i.grade === activeTab);
-    if (targetItems.length === 0) {
-      onNotify(
-        activeTab === 'all'
-          ? 'Add some courses first before exporting.'
-          : `Add some courses to ${activeTab}th first before exporting.`,
-        true
-      );
-      return;
-    }
+    if (!getExportTargetItems()) return;
     if (schoolCalendars.length === 0) {
       onNotify('Calendar export is not ready yet.', true);
       return;
     }
     setIsCalendarExportOpen(true);
-  }, [activeTab, onNotify, plan.items, schoolCalendars.length]);
+  }, [getExportTargetItems, onNotify, schoolCalendars.length]);
 
   const handleExportIcs = useCallback(
     (grade: GradeYear, calendar: SchoolCalendar) => {
@@ -1586,9 +1578,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
               <option value="" disabled>
                 Select
               </option>
-              <option value="1 Quarter">1 Quarter</option>
-              <option value="1 Semester">1 Semester</option>
-              <option value="2 Semesters">2 Semesters</option>
+              {CUSTOM_LENGTH_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -1608,11 +1602,11 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
               <option value="" disabled>
                 Select
               </option>
-              <option value="Block">Block</option>
-              <option value="Skinny">Skinny</option>
-              <option value="SuperBlock">SuperBlock</option>
-              <option value="Early">Early</option>
-              <option value="Flex">Flex</option>
+              {CUSTOM_FORMAT_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -2029,7 +2023,7 @@ const PlannerViewComponent: FC<PlannerViewProps> = ({
           if (e.target === inspectorDialogRef.current) setSelectedItemId(null);
         }}
       >
-        {selectedItem && (
+        {isMobileViewport && selectedItem && (
           <div className="modal-card">
             <header className="modal-head">
               <div

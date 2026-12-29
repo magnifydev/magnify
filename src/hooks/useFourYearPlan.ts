@@ -214,6 +214,7 @@ export const useFourYearPlan = (uid?: string | null) => {
             });
         } else if (local.items.length > 0 || local.notes.trim()) {
           // Seed cloud copy on first sign-in with an existing local draft.
+          setSyncStatus('saving');
           set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(local)))
             .then(() => {
               if (!cancelled) setSyncStatus('synced');
@@ -228,6 +229,7 @@ export const useFourYearPlan = (uid?: string | null) => {
             planRef.current = guest;
             setPlan(guest);
             writeLocalPlan(storageKey, guest);
+            setSyncStatus('saving');
             set(ref(db, `plans/${syncUid}`), JSON.parse(JSON.stringify(guest)))
               .then(() => {
                 if (typeof window !== 'undefined') {

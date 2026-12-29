@@ -6,15 +6,18 @@ import {
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
+const PROJECT_ID = 'magnifyyyyy';
+// Authorized domains for redirect sign-in (must also be added to the OAuth client's authorized redirect URIs).
 const AUTH_HOSTS = new Set([
   'magnify.web.app',
   'magnify.firebaseapp.com',
-  'magnifyyyyy.web.app',
+  `${PROJECT_ID}.web.app`,
 ]);
+
 const authDomain =
   typeof window !== 'undefined' && AUTH_HOSTS.has(window.location.hostname)
     ? window.location.hostname
-    : 'magnifyyyyy.firebaseapp.com';
+    : `${PROJECT_ID}.firebaseapp.com`;
 
 export const firebaseConfig = {
   apiKey: 'AIzaSyDL5M-oQos8ZS499eWgEWElT9YctSeWWiU',

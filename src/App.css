@@ -245,7 +245,8 @@ fieldset {
   position: absolute;
   transform: translate3d(0, 4px, 0) scale(0.7);
   transition: transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 260ms cubic-bezier(0.32, 0.72, 0, 1);
+    opacity 260ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 260ms;
+  visibility: hidden;
   width: 40px;
 }
 
@@ -272,7 +273,8 @@ fieldset {
   transform: translate3d(0, 0, 0) scale(1);
   transform-origin: left center;
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 280ms cubic-bezier(0.32, 0.72, 0, 1);
+    opacity 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+  visibility: visible;
   width: calc(100vw - var(--page-pad) * 2);
 }
 
@@ -288,12 +290,18 @@ fieldset {
   opacity: 1;
   pointer-events: auto;
   transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 260ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+  visibility: visible;
 }
 
 .app-nav.is-collapsed .app-nav-collapse {
   opacity: 0;
   pointer-events: none;
   transform: translate3d(-24px, 4px, 0) scale(0.76);
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms;
+  visibility: hidden;
 }
 
 .app-nav-item {
@@ -429,6 +437,7 @@ fieldset {
     pointer-events: auto;
     transform: none;
     transition: none;
+    visibility: visible;
     width: 100%;
     will-change: auto;
   }
@@ -457,13 +466,9 @@ fieldset {
     position: static;
     transform: none;
     transition: none;
+    visibility: visible;
     width: 48px;
     will-change: auto;
-  }
-
-  .app-nav-logo {
-    height: 36px;
-    width: 36px;
   }
 
   .app-nav-logo {
@@ -3209,12 +3214,6 @@ input[type='search']::-webkit-search-decoration {
   padding: 6px 12px;
 }
 
-@media (max-width: 767px) {
-  .diff-search {
-    font-size: 16px;
-  }
-}
-
 .diff-minor-toggle {
   align-items: center;
   color: var(--ink-secondary);
@@ -3894,7 +3893,6 @@ input[type='search']::-webkit-search-decoration {
 .planner-inspector-grid .field-input:disabled,
 .planner-inspector-grid select.field-input:disabled {
   background-color: #efefef;
-  border-color: #e0e0e0;
   color: rgba(0, 0, 0, 0.38);
   cursor: not-allowed;
   opacity: 1;

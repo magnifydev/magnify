@@ -1,6 +1,6 @@
 import { app, getAiModelName } from '../config';
 import { SchoolCalendar } from '../types';
-import { normalizeSchoolCalendar } from '../utils/schoolSchedule';
+import { isDate, normalizeSchoolCalendar } from '../utils/schoolSchedule';
 import { extractErrorMessage, runWithRetry, uint8ToBase64 } from './pdfParser';
 
 // The calendar is a one-page PDF. The cap keeps the whole file under Gemini's inline limit.
@@ -64,33 +64,35 @@ export const parseCalendarPdf = async (
     );
     const text = await runWithRetry(async () => {
       if (signal.aborted) throw new Error('Parsing cancelled.');
+      let onAbort: (() => void) | null = null;
       const abortPromise = new Promise<never>((_, reject) => {
-        signal.addEventListener(
-          'abort',
-          () => reject(new Error('Parsing cancelled.')),
-          { once: true }
-        );
+        onAbort = () => reject(new Error('Parsing cancelled.'));
+        signal.addEventListener('abort', onAbort, { once: true });
       });
-      const result = await Promise.race([
-        model.generateContent([
-          CALENDAR_PROMPT,
-          {
-            type: 'inlineData',
-            inlineData: {
-              data: uint8ToBase64(new Uint8Array(buffer)),
-              mimeType: 'application/pdf',
+      try {
+        const result = await Promise.race([
+          model.generateContent([
+            CALENDAR_PROMPT,
+            {
+              type: 'inlineData',
+              inlineData: {
+                data: uint8ToBase64(new Uint8Array(buffer)),
+                mimeType: 'application/pdf',
+              },
             },
-          },
-        ]),
-        abortPromise,
-      ]);
-      if (signal.aborted) throw new Error('Parsing cancelled.');
-      return result.response.text();
+          ]),
+          abortPromise,
+        ]);
+        if (signal.aborted) throw new Error('Parsing cancelled.');
+        return result.response.text();
+      } finally {
+        if (onAbort) signal.removeEventListener('abort', onAbort);
+      }
     }, signal);
     const parsed = normalizeSchoolCalendar(JSON.parse(text));
     const start = parsed.firstDay.freshman;
     const end = parsed.quarterEnds[3];
-    if (start && end && start <= end) {
+    if (isDate(start) && isDate(end) && start <= end) {
       const inRange = (d: string) => d >= start && d <= end;
       return {
         ...parsed,

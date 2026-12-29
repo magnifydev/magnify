@@ -58,23 +58,45 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export const useAppConfig = () => {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
-  const hasLocalWriteRef = useRef(false);
+  const editedFieldsRef = useRef<Set<keyof AppConfig>>(new Set());
+  const editedCalendarYearsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
     get(ref(db, 'config'))
       .then((snapshot) => {
-        if (cancelled || hasLocalWriteRef.current || !snapshot.exists()) return;
+        if (cancelled || !snapshot.exists()) return;
         const remote = snapshot.val() as Partial<AppConfig>;
-        setConfig({
-          schoolYear: remote.schoolYear?.trim() || DEFAULT_CONFIG.schoolYear,
-          programOfStudiesPDF:
-            remote.programOfStudiesPDF?.trim() ||
-            DEFAULT_CONFIG.programOfStudiesPDF,
-          tags: normalizeTags(remote.tags),
-          schoolCalendars: readCalendars(remote.schoolCalendars),
-          updatedAt: remote.updatedAt,
-          updatedBy: remote.updatedBy,
+        setConfig((prev) => {
+          const editedFields = editedFieldsRef.current;
+          const editedYears = editedCalendarYearsRef.current;
+          const remoteCalendars = readCalendars(remote.schoolCalendars);
+          const mergedCalendars =
+            editedYears.size === 0
+              ? remoteCalendars
+              : [
+                  ...remoteCalendars.filter(
+                    (c) => !editedYears.has(c.schoolYear)
+                  ),
+                  ...prev.schoolCalendars.filter((c) =>
+                    editedYears.has(c.schoolYear)
+                  ),
+                ].sort(bySchoolYear);
+          return {
+            schoolYear: editedFields.has('schoolYear')
+              ? prev.schoolYear
+              : remote.schoolYear?.trim() || DEFAULT_CONFIG.schoolYear,
+            programOfStudiesPDF: editedFields.has('programOfStudiesPDF')
+              ? prev.programOfStudiesPDF
+              : remote.programOfStudiesPDF?.trim() ||
+                DEFAULT_CONFIG.programOfStudiesPDF,
+            tags: editedFields.has('tags')
+              ? prev.tags
+              : normalizeTags(remote.tags),
+            schoolCalendars: mergedCalendars,
+            updatedAt: remote.updatedAt ?? prev.updatedAt,
+            updatedBy: remote.updatedBy ?? prev.updatedBy,
+          };
         });
       })
       .catch(() => {
@@ -124,7 +146,15 @@ export const useAppConfig = () => {
         payload.tags = normalizeTags(next.tags);
       }
       await update(ref(db, 'config'), payload);
-      hasLocalWriteRef.current = true;
+      if (payload.schoolYear !== undefined) {
+        editedFieldsRef.current.add('schoolYear');
+      }
+      if (payload.programOfStudiesPDF !== undefined) {
+        editedFieldsRef.current.add('programOfStudiesPDF');
+      }
+      if (payload.tags !== undefined) {
+        editedFieldsRef.current.add('tags');
+      }
       setConfig((prev) => ({ ...prev, ...payload }));
     },
     []
@@ -134,7 +164,7 @@ export const useAppConfig = () => {
     await update(ref(db, 'config/schoolCalendars'), {
       [calendar.schoolYear]: calendar,
     });
-    hasLocalWriteRef.current = true;
+    editedCalendarYearsRef.current.add(calendar.schoolYear);
     setConfig((prev) => ({
       ...prev,
       schoolCalendars: [
@@ -150,7 +180,7 @@ export const useAppConfig = () => {
     await update(ref(db, 'config/schoolCalendars'), {
       [schoolYear]: null,
     });
-    hasLocalWriteRef.current = true;
+    editedCalendarYearsRef.current.add(schoolYear);
     setConfig((prev) => ({
       ...prev,
       schoolCalendars: prev.schoolCalendars.filter(

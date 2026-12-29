@@ -86,14 +86,13 @@ export const useAuth = (
         setAuthLevel(level);
         setAuthReady(true);
       })
-      .catch((err) => {
-        if (process.env.NODE_ENV === 'development') {
-          console.warn('Could not read /adminEmails', err);
+      .catch(() => {
+        if (cancelled) return;
+        setAuthLevel(0);
+        if (!ENABLE_PLAN_SYNC) {
+          signOut(auth).catch(() => {});
         }
-        if (!cancelled) {
-          setAuthLevel(0);
-          setAuthReady(true);
-        }
+        setAuthReady(true);
       });
 
     return () => {

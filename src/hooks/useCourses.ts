@@ -297,11 +297,11 @@ export const useCourses = () => {
         label?: string;
       }
     ): Promise<void> => {
-      // Seed the initial catalog if no backup exists yet.
+      // Seed the initial catalog if no backup exists yet (using lightweight metadata).
       if (courseData && Object.keys(courseData).length > 0) {
         try {
-          const existingBackups = await get(ref(db, 'backups'));
-          if (!existingBackups.exists()) {
+          const existingMeta = await loadMergedBackupMeta();
+          if (Object.keys(existingMeta).length === 0) {
             await createBackup(
               courseData,
               options.previousSchoolYear || options.schoolYear,
@@ -333,7 +333,7 @@ export const useCourses = () => {
         await remove(ref(db, 'config/activeBackupId')).catch(() => {});
       }
     },
-    [courseData, createBackup]
+    [courseData, createBackup, loadMergedBackupMeta]
   );
 
   const listBackups = useCallback(async (): Promise<CatalogBackupMeta[]> => {
@@ -368,6 +368,8 @@ export const useCourses = () => {
         throw new Error('This backup does not contain any courses.');
       }
       await set(ref(db, 'courses'), record.courses);
+      hasLocalMutationRef.current = true;
+      setUsingFallback(false);
       setCourseData(record.courses);
       await set(ref(db, 'config/activeBackupId'), backupId);
       return Object.keys(record.courses).length;
